@@ -7,6 +7,7 @@ import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/phone_n
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phone_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/settings/data/shared_prefs_settings_store.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/app_info.dart';
+import 'package:tbd_shuttle_mobile/features/settings/domain/entities/language_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/theme_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/repositories/settings_ports.dart';
 import 'package:tbd_shuttle_mobile/features/settings/presentation/bloc/settings_bloc.dart';
@@ -48,6 +49,18 @@ void main() {
         ..add(const ThemePreferenceChanged(ThemePreference.dark)),
       expect: () => [const SettingsState(theme: ThemePreference.dark)],
       verify: (_) => expect(store.theme, ThemePreference.dark),
+    );
+
+    blocTest<SettingsBloc, SettingsState>(
+      'a language change is shown at once and saved',
+      build: () => SettingsBloc(SettingsModule(store: store)),
+      act: (bloc) => bloc
+        ..add(const LanguagePreferenceChanged(LanguagePreference.malayalam))
+        ..add(const LanguagePreferenceChanged(LanguagePreference.malayalam)),
+      expect: () => [
+        const SettingsState(language: LanguagePreference.malayalam),
+      ],
+      verify: (_) => expect(store.language, LanguagePreference.malayalam),
     );
 
     blocTest<SettingsBloc, SettingsState>(

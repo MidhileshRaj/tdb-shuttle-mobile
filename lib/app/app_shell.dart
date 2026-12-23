@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 
 /// One tab of the bottom navigation bar.
 final class AppTab {
@@ -11,7 +12,9 @@ final class AppTab {
   });
 
   final Key key;
-  final String label;
+
+  /// The tab's name in the current language.
+  final String Function(AppLocalizations l10n) label;
   final IconData icon;
   final IconData selectedIcon;
 }
@@ -31,6 +34,7 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final index = shell.currentIndex;
+    final l10n = context.l10n;
     return PopScope(
       canPop: index == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -49,7 +53,7 @@ class AppShell extends StatelessWidget {
                 key: tab.key,
                 icon: Icon(tab.icon),
                 selectedIcon: Icon(tab.selectedIcon),
-                label: tab.label,
+                label: tab.label(l10n),
               ),
           ],
         ),

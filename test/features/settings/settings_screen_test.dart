@@ -149,7 +149,7 @@ void main() {
     await tester.tap(find.byKey(SettingsScreen.systemSettingsKey));
     await tester.pumpAndSettle();
     expect(system.calls, 1);
-    expect(find.text(SettingsScreen.systemSettingsFailed), findsNothing);
+    expect(find.text(en.systemSettingsFailed), findsNothing);
   });
 
   testWidgets('says so when phone settings cannot be opened', (tester) async {
@@ -160,7 +160,7 @@ void main() {
 
     await tester.tap(find.byKey(SettingsScreen.systemSettingsKey));
     await tester.pumpAndSettle();
-    expect(find.text(SettingsScreen.systemSettingsFailed), findsOneWidget);
+    expect(find.text(en.systemSettingsFailed), findsOneWidget);
   });
 
   testWidgets('About shows the version and opens the licences', (tester) async {

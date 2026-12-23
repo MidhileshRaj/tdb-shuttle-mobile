@@ -1,4 +1,5 @@
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/app_info.dart';
+import 'package:tbd_shuttle_mobile/features/settings/domain/entities/language_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/theme_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/repositories/settings_ports.dart';
 
@@ -16,6 +17,22 @@ final class SaveThemePreference {
   final SettingsStore _store;
 
   Future<void> call(ThemePreference value) => _store.saveTheme(value);
+}
+
+final class LoadLanguagePreference {
+  const LoadLanguagePreference(this._store);
+
+  final SettingsStore _store;
+
+  Future<LanguagePreference> call() => _store.loadLanguage();
+}
+
+final class SaveLanguagePreference {
+  const SaveLanguagePreference(this._store);
+
+  final SettingsStore _store;
+
+  Future<void> call(LanguagePreference value) => _store.saveLanguage(value);
 }
 
 final class GetAppInfo {

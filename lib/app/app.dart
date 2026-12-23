@@ -5,11 +5,13 @@ import 'package:tbd_shuttle_mobile/app/app_dependencies.dart';
 import 'package:tbd_shuttle_mobile/app/router.dart';
 import 'package:tbd_shuttle_mobile/core/domain/clock.dart';
 import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/theme/app_theme.dart';
 import 'package:tbd_shuttle_mobile/features/booking/booking_dependencies.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/my_bookings_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phone_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/settings/presentation/language_locale.dart';
 import 'package:tbd_shuttle_mobile/features/settings/presentation/theme_mode.dart';
 import 'package:tbd_shuttle_mobile/features/settings/settings_dependencies.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_bloc.dart';
@@ -58,9 +60,11 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
       child: MultiBlocProvider(
         providers: [
           BlocProvider(
-            create: (_) =>
-                SettingsBloc(deps.settings, theme: deps.restoredTheme)
-                  ..add(const SettingsStarted()),
+            create: (_) => SettingsBloc(
+              deps.settings,
+              theme: deps.restoredTheme,
+              language: deps.restoredLanguage,
+            )..add(const SettingsStarted()),
           ),
           BlocProvider(
             create: (_) => SavedPhoneBloc(
@@ -91,13 +95,20 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
           BlocProvider(create: (_) => TripsBloc(deps.trips.getTrips)),
         ],
         child: BlocBuilder<SettingsBloc, SettingsState>(
-          buildWhen: (previous, current) => previous.theme != current.theme,
+          buildWhen: (previous, current) =>
+              previous.theme != current.theme ||
+              previous.language != current.language,
           builder: (context, settings) => MaterialApp.router(
-            title: 'TDB Shuttle',
+            onGenerateTitle: (context) => context.l10n.appTitle,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             debugShowCheckedModeBanner: false,
             theme: _light,
             darkTheme: _dark,
             themeMode: settings.theme.themeMode,
+            // Null follows the phone; gen-l10n falls back to English for
+            // languages other than Malayalam.
+            locale: settings.language.locale,
             routerConfig: _router,
             scaffoldMessengerKey: _messengerKey,
             // Notices (e.g. "that date has passed") are shown here, above the
@@ -113,7 +124,10 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
                       ..showSnackBar(
                         SnackBar(
                           content: Text(
-                            TripSearchMessages.notice(state.notice!),
+                            TripSearchMessages.notice(
+                              context.l10n,
+                              state.notice!,
+                            ),
                           ),
                         ),
                       );

@@ -21,11 +21,15 @@ final class SettingsModule {
     SystemSettings systemSettings,
   ) : loadTheme = LoadThemePreference(store),
       saveTheme = SaveThemePreference(store),
+      loadLanguage = LoadLanguagePreference(store),
+      saveLanguage = SaveLanguagePreference(store),
       getAppInfo = GetAppInfo(appInfoSource),
       openSystemSettings = OpenSystemSettings(systemSettings);
 
   final LoadThemePreference loadTheme;
   final SaveThemePreference saveTheme;
+  final LoadLanguagePreference loadLanguage;
+  final SaveLanguagePreference saveLanguage;
   final GetAppInfo getAppInfo;
   final OpenSystemSettings openSystemSettings;
 }

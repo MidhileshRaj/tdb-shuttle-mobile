@@ -4,11 +4,16 @@ import 'package:tbd_shuttle_mobile/api/mock_shuttle_api.dart';
 import 'package:tbd_shuttle_mobile/app/app.dart';
 import 'package:tbd_shuttle_mobile/app/app_dependencies.dart';
 import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/widgets/trip_tile.dart';
 
 /// Fixed "now" for UI tests: 2026-12-23 12:00 IST.
 final DateTime testNow = DateTime.utc(2026, 12, 23, 6, 30);
 DateTime testClock() => testNow;
+
+/// The app's strings, for expectations (tests run in English by default).
+final AppLocalizations en = lookupAppLocalizations(const Locale('en'));
+final AppLocalizations ml = lookupAppLocalizations(const Locale('ml'));
 
 /// Zero latency, zero failures; tests flip `failureRate` when needed.
 MockShuttleApi reliableApi() => MockShuttleApi.reliable(clock: testClock);

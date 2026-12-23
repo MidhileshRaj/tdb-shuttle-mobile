@@ -8,13 +8,16 @@ import 'package:tbd_shuttle_mobile/core/domain/failures.dart';
 import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/failure_message.dart';
-import 'package:tbd_shuttle_mobile/core/presentation/formatters.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/theme/app_palette.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/widgets/large_text.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/widgets/state_views.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/entities/booking.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/phone_number.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/my_bookings_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phone_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/booking_validation_messages.dart';
+import 'package:tbd_shuttle_mobile/features/settings/presentation/widgets/language_menu_button.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trips_bloc.dart';
 
 /// The pilgrim's bookings, found by the mobile number they booked with, and
@@ -24,6 +27,7 @@ class MyBookingsScreen extends StatefulWidget {
 
   static const Key phoneFieldKey = ValueKey('my-bookings-phone');
   static const Key lookupKey = ValueKey('my-bookings-lookup');
+  static const Key summaryKey = ValueKey('my-bookings-summary');
   static const Key confirmCancelKey = ValueKey('my-bookings-confirm-cancel');
   static const Key keepBookingKey = ValueKey('my-bookings-keep');
 
@@ -32,25 +36,20 @@ class MyBookingsScreen extends StatefulWidget {
   static Key blockerKey(BookingId id) => ValueKey('blocker-${id.value}');
 
   /// One-off message after a cancellation attempt.
-  static String cancelMessage(CancelOutcome outcome) {
+  static String cancelMessage(AppLocalizations l10n, CancelOutcome outcome) {
     final id = outcome.booking.id.value;
     final error = outcome.error;
     return switch (error) {
-      null =>
-        'Booking $id cancelled. '
-            '${AppFormat.seats(outcome.booking.seats)} released.',
-      TripDepartedFailure() =>
-        "Booking $id can't be cancelled: the bus has already left.",
-      BookingAlreadyCancelledFailure() => 'Booking $id was already cancelled.',
+      null => l10n.cancelSucceeded(id, l10n.seats(outcome.booking.seats)),
+      TripDepartedFailure() => l10n.cancelDeparted(id),
+      BookingAlreadyCancelledFailure() => l10n.cancelAlready(id),
       // No answer: the cancellation may have gone through. Asking again is
       // safe, because cancelling twice leaves it cancelled.
-      _ when error.outcomeUnknown =>
-        "Couldn't confirm that booking $id was cancelled. "
-            '${failureMessage(error)} It shows as booked; trying again is '
-            'safe.',
-      _ =>
-        "Couldn't cancel booking $id. ${failureMessage(error)} "
-            "It's still booked.",
+      _ when error.outcomeUnknown => l10n.cancelUnknown(
+        id,
+        failureMessage(l10n, error),
+      ),
+      _ => l10n.cancelFailed(id, failureMessage(l10n, error)),
     };
   }
 
@@ -115,10 +114,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(MyBookingsScreen.cancelMessage(outcome)),
+          content: Text(MyBookingsScreen.cancelMessage(context.l10n, outcome)),
           action: canRetry
               ? SnackBarAction(
-                  label: 'Retry',
+                  label: context.l10n.retry,
                   onPressed: () => context.read<MyBookingsBloc>().add(
                     BookingCancelRequested(outcome.booking.id),
                   ),
@@ -143,7 +142,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SliverAppBar.medium(title: const Text('My bookings')),
+              SliverAppBar.medium(
+                title: Text(context.l10n.myBookingsTitle),
+                actions: const [LanguageMenuButton()],
+              ),
               SliverPadding(
                 // Room above the field for its floating label.
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -167,22 +169,21 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   List<Widget> _content(BuildContext context, MyBookingsState state) {
     Widget fill(Widget child) =>
         SliverFillRemaining(hasScrollBody: false, child: child);
+    final l10n = context.l10n;
 
     switch (state.status) {
       case MyBookingsStatus.initial:
         return [
           fill(
-            const MessageView(
+            MessageView(
               icon: Icons.confirmation_number_outlined,
-              title: 'Find your bookings',
-              message:
-                  'Enter the mobile number you booked with. '
-                  'No account needed.',
+              title: l10n.findBookingsTitle,
+              message: l10n.findBookingsMessage,
             ),
           ),
         ];
       case MyBookingsStatus.loading:
-        return [fill(const LoadingView(label: 'Loading your bookings'))];
+        return [fill(LoadingView(label: l10n.loadingBookings))];
       case MyBookingsStatus.failure:
         return [
           fill(
@@ -197,10 +198,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       case MyBookingsStatus.success when state.bookings.isEmpty:
         return [
           fill(
-            MessageView(
-              icon: Icons.event_busy_outlined,
-              title: 'No bookings for ${state.phone?.formatted}',
-              message: 'Bookings made with this number will appear here.',
+            // Read out as soon as the lookup answers.
+            Semantics(
+              liveRegion: true,
+              container: true,
+              child: MessageView(
+                icon: Icons.event_busy_outlined,
+                title: l10n.noBookingsTitle(state.phone?.formatted ?? ''),
+                message: l10n.noBookingsMessage,
+              ),
             ),
           ),
         ];
@@ -216,9 +222,27 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             if (b.hasDepartedAt(now)) b,
         ];
         return [
+          // Read out as soon as the lookup answers, so a screen reader
+          // user knows the list below has changed.
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            sliver: SliverToBoxAdapter(
+              child: Semantics(
+                key: MyBookingsScreen.summaryKey,
+                liveRegion: true,
+                container: true,
+                child: Text(
+                  l10n.bookingsFound(state.bookings.length),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
           if (upcoming.isNotEmpty)
-            ..._section('Upcoming', upcoming, state, now),
-          if (past.isNotEmpty) ..._section('Past', past, state, now),
+            ..._section(l10n.upcoming, upcoming, state, now),
+          if (past.isNotEmpty) ..._section(l10n.past, past, state, now),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ];
     }
@@ -274,6 +298,7 @@ class _PhoneLookup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Form(
       key: formKey,
       child: Row(
@@ -290,12 +315,13 @@ class _PhoneLookup extends StatelessWidget {
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9+\- ]')),
                 LengthLimitingTextInputFormatter(16),
               ],
-              decoration: const InputDecoration(
-                labelText: 'Mobile number',
+              decoration: InputDecoration(
+                labelText: l10n.mobileNumber,
                 hintText: '98765 43210',
-                prefixIcon: Icon(Icons.phone_outlined),
+                prefixIcon: const Icon(Icons.phone_outlined),
               ),
               validator: (v) => BookingValidationMessages.phone(
+                l10n,
                 PhoneNumber.validate(v ?? ''),
               ),
               onFieldSubmitted: (_) => onSubmit(),
@@ -308,7 +334,10 @@ class _PhoneLookup extends StatelessWidget {
               key: MyBookingsScreen.lookupKey,
               style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: busy ? null : onSubmit,
-              child: const Text('Show'),
+              child: Text(
+                l10n.showBookings,
+                semanticsLabel: l10n.showBookingsSemantics,
+              ),
             ),
           ),
         ],
@@ -328,9 +357,12 @@ class _BookingCard extends StatelessWidget {
   final DateTime now;
   final bool cancelling;
 
-  static String _when(Booking booking) {
-    final day = AppFormat.dateLong(ServiceDate.ofInstant(booking.departure));
-    return '$day · ${AppFormat.time(booking.departure)} IST';
+  static String _when(BuildContext context, Booking booking) {
+    final format = context.format;
+    return context.l10n.bookingWhen(
+      format.dateLong(ServiceDate.ofInstant(booking.departure)),
+      format.timeIst(booking.departure),
+    );
   }
 
   Future<void> _confirmCancel(BuildContext context) async {
@@ -346,6 +378,8 @@ class _BookingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final format = context.format;
     final blocker = cancelling ? null : booking.cancellationBlockerAt(now);
     final departed = booking.hasDepartedAt(now);
     final muted = booking.isCancelled || departed;
@@ -358,36 +392,52 @@ class _BookingCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    '${booking.origin} → ${booking.destination}',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: muted ? scheme.onSurfaceVariant : null,
-                    ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final route = Text(
+                  l10n.routeName(booking.origin, booking.destination),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: muted ? scheme.onSurfaceVariant : null,
                   ),
-                ),
-                const SizedBox(width: 8),
-                _StatusChip(
+                );
+                final status = _StatusChip(
                   booking: booking,
                   departed: departed,
                   cancelling: cancelling,
-                ),
-              ],
+                );
+                // With large text the status goes under the route.
+                if (!fitsSideBySide(
+                  context,
+                  constraints.maxWidth,
+                  baseWidth: 260,
+                )) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [route, const SizedBox(height: 8), status],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: route),
+                    const SizedBox(width: 8),
+                    status,
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 8),
-            _Detail(icon: Icons.event_outlined, text: _when(booking)),
+            _Detail(icon: Icons.event_outlined, text: _when(context, booking)),
             _Detail(
               icon: Icons.event_seat_outlined,
-              text:
-                  '${AppFormat.seats(booking.seats)} · '
-                  '${booking.passengerName.value}',
+              text: l10n.bookingSeatsPassenger(
+                format.seats(booking.seats),
+                booking.passengerName.value,
+              ),
             ),
             _Detail(
               icon: Icons.confirmation_number_outlined,
-              text: 'Booking ID ${booking.id.value}',
+              text: l10n.bookingIdLabel(booking.id.value),
             ),
             if (blocker == CancellationBlocker.departed) ...[
               const SizedBox(height: 8),
@@ -402,8 +452,9 @@ class _BookingCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      "Can't be cancelled: this bus left at "
-                      '${AppFormat.time(booking.departure)} IST.',
+                      l10n.cannotCancelDeparted(
+                        format.timeIst(booking.departure),
+                      ),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -430,7 +481,14 @@ class _BookingCard extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.close_rounded),
-                  label: Text(cancelling ? 'Cancelling…' : 'Cancel booking'),
+                  label: cancelling
+                      ? Text(l10n.cancelling)
+                      : Text(
+                          l10n.cancelBooking,
+                          semanticsLabel: l10n.cancelBookingSemantics(
+                            booking.id.value,
+                          ),
+                        ),
                 ),
               ),
             ],
@@ -476,40 +534,55 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final (label, background, foreground) = switch (booking) {
+    final status = StatusColors.of(context);
+    final l10n = context.l10n;
+    final (label, colors, icon) = switch (booking) {
       _ when cancelling => (
-        'Cancelling',
-        scheme.surfaceContainerHighest,
-        scheme.onSurfaceVariant,
+        l10n.statusCancelling,
+        status.fewLeft,
+        Icons.hourglass_top_rounded,
       ),
       Booking(isCancelled: true) => (
-        'Cancelled',
-        scheme.errorContainer,
-        scheme.onErrorContainer,
+        l10n.statusCancelled,
+        status.full,
+        Icons.cancel_outlined,
       ),
       _ when departed => (
-        'Departed',
-        scheme.surfaceContainerHighest,
-        scheme.onSurfaceVariant,
+        l10n.statusDeparted,
+        status.departed,
+        Icons.history_rounded,
       ),
-      _ => ('Confirmed', scheme.primaryContainer, scheme.onPrimaryContainer),
+      _ => (
+        l10n.statusConfirmed,
+        status.available,
+        Icons.check_circle_outline_rounded,
+      ),
     };
     return Semantics(
-      label: 'Status: $label',
+      label: l10n.statusSemantics(label),
       excludeSemantics: true,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(8),
+        decoration: ShapeDecoration(
+          color: colors.background,
+          shape: const StadiumBorder(),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: foreground),
+          padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: colors.foreground),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: colors.foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -525,20 +598,23 @@ class _CancelDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     return AlertDialog(
       icon: const Icon(Icons.event_busy_outlined),
-      title: const Text('Cancel this booking?'),
+      title: Text(l10n.cancelDialogTitle),
       content: Text(
-        '${AppFormat.seats(booking.seats)} from ${booking.origin} to '
-        '${booking.destination}, ${_BookingCard._when(booking)}.\n\n'
-        'The seats will be released for other pilgrims. This cannot be '
-        'undone.',
+        l10n.cancelDialogBody(
+          context.format.seats(booking.seats),
+          booking.origin,
+          booking.destination,
+          _BookingCard._when(context, booking),
+        ),
       ),
       actions: [
         TextButton(
           key: MyBookingsScreen.keepBookingKey,
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Keep booking'),
+          child: Text(l10n.keepBooking),
         ),
         FilledButton(
           key: MyBookingsScreen.confirmCancelKey,
@@ -547,7 +623,7 @@ class _CancelDialog extends StatelessWidget {
             foregroundColor: scheme.onError,
           ),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Cancel booking'),
+          child: Text(l10n.cancelBooking),
         ),
       ],
     );

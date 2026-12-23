@@ -5,6 +5,7 @@ import 'package:tbd_shuttle_mobile/app/app_shell.dart';
 import 'package:tbd_shuttle_mobile/app/routes.dart';
 import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/widgets/state_views.dart';
 import 'package:tbd_shuttle_mobile/features/booking/booking_dependencies.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/booking_submit_bloc.dart';
@@ -19,24 +20,28 @@ import 'package:tbd_shuttle_mobile/features/trips/presentation/trip_link.dart';
 abstract final class AppTabs {
   static const find = AppTab(
     key: ValueKey('tab-find'),
-    label: 'Find a bus',
+    label: _findLabel,
     icon: Icons.directions_bus_outlined,
     selectedIcon: Icons.directions_bus_filled_rounded,
   );
   static const myBookings = AppTab(
     key: ValueKey('tab-bookings'),
-    label: 'My bookings',
+    label: _bookingsLabel,
     icon: Icons.confirmation_number_outlined,
     selectedIcon: Icons.confirmation_number_rounded,
   );
   static const settings = AppTab(
     key: ValueKey('tab-settings'),
-    label: 'Settings',
+    label: _settingsLabel,
     icon: Icons.settings_outlined,
     selectedIcon: Icons.settings_rounded,
   );
 
   static const all = [find, myBookings, settings];
+
+  static String _findLabel(AppLocalizations l10n) => l10n.tabFindBus;
+  static String _bookingsLabel(AppLocalizations l10n) => l10n.tabMyBookings;
+  static String _settingsLabel(AppLocalizations l10n) => l10n.tabSettings;
 }
 
 /// Routes:
@@ -137,13 +142,14 @@ class _NotFoundPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(),
       body: MessageView(
         icon: Icons.link_off_rounded,
-        title: 'Page not found',
-        message: "This link doesn't match anything in the app.",
-        actionLabel: 'Go to home',
+        title: l10n.notFoundTitle,
+        message: l10n.notFoundMessage,
+        actionLabel: l10n.goHome,
         onAction: () => context.go(AppRoutes.home),
       ),
     );

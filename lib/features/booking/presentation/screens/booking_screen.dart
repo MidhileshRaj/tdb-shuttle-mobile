@@ -7,7 +7,7 @@ import 'package:tbd_shuttle_mobile/core/domain/clock.dart';
 import 'package:tbd_shuttle_mobile/core/domain/failures.dart';
 import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/failure_message.dart';
-import 'package:tbd_shuttle_mobile/core/presentation/formatters.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/widgets/state_views.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/entities/booking_request.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/passenger_name.dart';
@@ -43,10 +43,6 @@ class BookingScreen extends StatefulWidget {
   final TripQuery query;
   final TripId tripId;
 
-  /// Shown when back is pressed while a booking is being confirmed.
-  static const waitMessage =
-      'Confirming your booking. Please wait a moment before going back.';
-
   @override
   State<BookingScreen> createState() => _BookingScreenState();
 }
@@ -64,6 +60,7 @@ class _BookingScreenState extends State<BookingScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<TripsBloc>().state;
+    final l10n = context.l10n;
     final matches = state.query == widget.query;
     final trip = matches
         ? state.trips.where((t) => t.id == widget.tripId).firstOrNull
@@ -75,7 +72,7 @@ class _BookingScreenState extends State<BookingScreen> {
     } else if (!matches ||
         state.status == TripsStatus.loading ||
         state.status == TripsStatus.initial) {
-      body = const LoadingView(label: 'Loading bus');
+      body = LoadingView(label: l10n.loadingBus);
     } else if (state.status == TripsStatus.failure) {
       body = ErrorView(
         error: state.error ?? 'Unknown error',
@@ -83,10 +80,10 @@ class _BookingScreenState extends State<BookingScreen> {
             context.read<TripsBloc>().add(const TripsRefreshRequested()),
       );
     } else {
-      body = const MessageView(
+      body = MessageView(
         icon: Icons.search_off_rounded,
-        title: 'Bus not found',
-        message: 'This departure is no longer listed. Pick another bus.',
+        title: l10n.busNotFoundTitle,
+        message: l10n.busNotFoundMessage,
       );
     }
 
@@ -101,12 +98,10 @@ class _BookingScreenState extends State<BookingScreen> {
         if (didPop) return;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text(BookingScreen.waitMessage)),
-          );
+          ..showSnackBar(SnackBar(content: Text(l10n.bookingWait)));
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Book seats')),
+        appBar: AppBar(title: Text(l10n.bookSeatsTitle)),
         body: SafeArea(child: body),
       ),
     );
@@ -127,6 +122,8 @@ class _BookingFormState extends State<_BookingForm> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _nameFocus = FocusNode(debugLabel: 'name');
+  final _phoneFocus = FocusNode(debugLabel: 'phone');
   int _seats = 1;
   bool _attempted = false;
 
@@ -142,13 +139,24 @@ class _BookingFormState extends State<_BookingForm> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _nameFocus.dispose();
+    _phoneFocus.dispose();
     super.dispose();
   }
 
   void _submit() {
     setState(() => _attempted = true);
     FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      // Take the pilgrim (and the screen reader) to the first field to fix;
+      // its error is read with it.
+      if (PassengerName.validate(_name.text) != null) {
+        _nameFocus.requestFocus();
+      } else if (PhoneNumber.validate(_phone.text) != null) {
+        _phoneFocus.requestFocus();
+      }
+      return;
+    }
 
     context.read<BookingSubmitBloc>().add(
       BookingSubmitted(
@@ -173,18 +181,19 @@ class _BookingFormState extends State<_BookingForm> {
         );
         context.read<SavedPhoneBloc>().add(SavedPhoneUsed(booking.phone));
         context.read<MyBookingsBloc>().add(MyBookingsBookingAdded(booking));
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Booked ${AppFormat.seats(booking.seats)} on the '
-              '${AppFormat.time(booking.departure)} bus. '
-              'Booking ID ${booking.id.value}',
-            ),
-          ),
+        final format = context.format;
+        final message = context.l10n.bookedMessage(
+          format.seats(booking.seats),
+          format.time(booking.departure),
+          booking.id.value,
         );
         if (context.canPop()) {
-          context.pop();
+          // The bus list shows the result once it has focused the bus.
+          context.pop(message);
         } else {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(message)));
           context.go(AppRoutes.home);
         }
       case BookingSubmitState(
@@ -201,16 +210,18 @@ class _BookingFormState extends State<_BookingForm> {
   }
 
   /// What happened, and whether booking again is safe.
-  static String _errorText(Failure error) => switch (error) {
-    // The server answered: it already holds this booking, so say where it is.
-    BookingAlreadyPlacedFailure() => failureMessage(error),
-    // No answer: the booking may have gone through. Retrying re-sends the
-    // same request id, so it can't book twice.
-    _ when error.outcomeUnknown =>
-      '${failureMessage(error)} Your details are kept, and trying again '
-          "won't book you twice.",
-    _ => '${failureMessage(error)} Your details are kept.',
-  };
+  static String _errorText(AppLocalizations l10n, Failure error) =>
+      switch (error) {
+        // The server answered: it already holds this booking, so say where
+        // it is.
+        BookingAlreadyPlacedFailure() => failureMessage(l10n, error),
+        // No answer: the booking may have gone through. Retrying re-sends the
+        // same request id, so it can't book twice.
+        _ when error.outcomeUnknown => l10n.errorKeptRetrySafe(
+          failureMessage(l10n, error),
+        ),
+        _ => l10n.errorKept(failureMessage(l10n, error)),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -233,6 +244,8 @@ class _BookingFormState extends State<_BookingForm> {
         ? submission.error
         : null;
     final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final format = context.format;
 
     return BlocListener<BookingSubmitBloc, BookingSubmitState>(
       listenWhen: (previous, current) => previous.status != current.status,
@@ -251,34 +264,36 @@ class _BookingFormState extends State<_BookingForm> {
                 TripSummaryCard(
                   trip: trip,
                   route: route,
-                  dateLabel: AppFormat.dateShort(widget.query.date),
+                  dateLabel: format.dateShort(widget.query.date),
                 ),
                 if (availability != TripAvailability.available) ...[
                   const SizedBox(height: 12),
                   _Notice(
                     icon: Icons.block_rounded,
                     text: availability == TripAvailability.departed
-                        ? 'This bus has already departed and can no longer be booked.'
-                        : 'This bus is full. Please choose another departure.',
+                        ? l10n.busDepartedNotice
+                        : l10n.busFullNotice,
                   ),
                 ],
                 const SizedBox(height: 24),
-                Text('Pilgrim details', style: theme.textTheme.titleMedium),
+                Text(l10n.pilgrimDetails, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: BookingFormKeys.name,
                   controller: _name,
+                  focusNode: _nameFocus,
                   enabled: !submitting,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.name],
                   maxLength: PassengerName.maxLength,
-                  decoration: const InputDecoration(
-                    labelText: 'Full name',
-                    prefixIcon: Icon(Icons.person_outline_rounded),
+                  decoration: InputDecoration(
+                    labelText: l10n.fullName,
+                    prefixIcon: const Icon(Icons.person_outline_rounded),
                     counterText: '',
                   ),
                   validator: (v) => BookingValidationMessages.name(
+                    l10n,
                     PassengerName.validate(v ?? ''),
                   ),
                 ),
@@ -286,6 +301,7 @@ class _BookingFormState extends State<_BookingForm> {
                 TextFormField(
                   key: BookingFormKeys.phone,
                   controller: _phone,
+                  focusNode: _phoneFocus,
                   enabled: !submitting,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.done,
@@ -294,13 +310,14 @@ class _BookingFormState extends State<_BookingForm> {
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9+\- ]')),
                     LengthLimitingTextInputFormatter(16),
                   ],
-                  decoration: const InputDecoration(
-                    labelText: 'Mobile number',
+                  decoration: InputDecoration(
+                    labelText: l10n.mobileNumber,
                     hintText: '98765 43210',
-                    prefixIcon: Icon(Icons.phone_outlined),
-                    helperText: 'Used to find your bookings later',
+                    prefixIcon: const Icon(Icons.phone_outlined),
+                    helperText: l10n.phoneHelper,
                   ),
                   validator: (v) => BookingValidationMessages.phone(
+                    l10n,
                     PhoneNumber.validate(v ?? ''),
                   ),
                   onFieldSubmitted: (_) => _submit(),
@@ -315,6 +332,7 @@ class _BookingFormState extends State<_BookingForm> {
                   valueKey: BookingFormKeys.seatsValue,
                   onChanged: (v) => setState(() => _seats = v),
                   validator: (v) => BookingValidationMessages.seats(
+                    l10n,
                     SeatCount.validate(v, available: maxSeats),
                     max: maxSeats,
                   ),
@@ -324,7 +342,7 @@ class _BookingFormState extends State<_BookingForm> {
                   _Notice(
                     key: BookingFormKeys.error,
                     icon: Icons.error_outline_rounded,
-                    text: _errorText(error),
+                    text: _errorText(l10n, error),
                     isError: true,
                   ),
                 ],
@@ -333,23 +351,23 @@ class _BookingFormState extends State<_BookingForm> {
                   key: BookingFormKeys.submit,
                   onPressed: submitting || maxSeats == 0 ? null : _submit,
                   child: submitting
-                      ? const Row(
+                      ? Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            SizedBox.square(
+                            const SizedBox.square(
                               dimension: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
                               ),
                             ),
-                            SizedBox(width: 12),
-                            Text('Booking…'),
+                            const SizedBox(width: 12),
+                            Text(l10n.bookingInProgress),
                           ],
                         )
                       : Text(
                           maxSeats == 0
-                              ? TripTile.statusLabel(trip, now)
-                              : 'Book ${AppFormat.seats(_seats)}',
+                              ? TripTile.statusLabel(l10n, trip, now)
+                              : l10n.bookSeatsButton(format.seats(_seats)),
                         ),
                 ),
               ],

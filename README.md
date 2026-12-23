@@ -255,14 +255,70 @@ with it.
 
 ## Settings and privacy
 
+- **Language**: Phone's language, English or മലയാളം, remembered on the
+  phone (see below).
 - **Theme**: System, Light or Dark, remembered on the phone.
 - **Permissions**: none. The release build declares no Android permissions
   (the debug build has `INTERNET` for Flutter tooling only), so Settings
   lists location, camera, contacts and notifications as not used, with a
   shortcut to the phone's settings for the app (a small platform channel on
   Android and iOS).
-- **Data on the phone**: the last route and date, the theme and, if allowed,
-  the mobile number. Nothing else is stored, and there is no account.
+- **Data on the phone**: the last route and date, the language, the theme
+  and, if allowed, the mobile number. Nothing else is stored, and there is no account.
+
+## Malayalam and English
+
+All text is translated with Flutter localisation (`flutter_localizations`
+and `gen-l10n`). The English strings are the template.
+
+- Strings live in `lib/core/presentation/l10n/app_en.arb` and `app_ml.arb`.
+  The generated `AppLocalizations` is committed under `l10n/generated/`.
+  After editing an ARB file, run `flutter gen-l10n` (or `flutter pub get`).
+  Widgets read strings with `context.l10n` and format dates, times and seat
+  counts with `context.format`.
+- The language follows the phone (Malayalam phones get Malayalam; anything
+  else gets English) unless the translate button in the top bar (or
+  Settings > Language) picks one. The choice is
+  stored with `shared_preferences` and applied from the first frame.
+- Dates use the chosen language ("വ്യാഴാഴ്ച, 24 ഡിസംബർ"); times stay in
+  IST in both languages.
+- Route and stop names come from the server and are shown as sent.
+- The Malayalam text was written for this assessment and should be reviewed
+  by a native speaker before release.
+
+## Look and colours
+
+The app uses Devaswom maroon with temple gold. Every colour is defined in
+`lib/core/presentation/theme/app_palette.dart`; the theme
+(`app_theme.dart`), light and dark modes and the seat/booking status
+colours (`StatusColors`) are built from it. To re-brand, change the palette
+and run `flutter test`: the contrast check fails if text becomes hard to
+read.
+
+## Accessibility
+
+- **Labels and targets**: every control has a label and a target of at
+  least 48 dp. A test checks Flutter's tap-target, label and contrast
+  guidelines on every screen in both languages
+  (`test/app/accessibility_test.dart`).
+- **Screen readers**: each bus is one control, read as its time and seats
+  ("8:00 PM bus, 10 seats left"); a full or departed bus says it can't be
+  booked. Buttons say what they act on ("Cancel booking TDB-100002"). The
+  seat count and the number of bookings found are read out as they change.
+- **Booking results** appear in live regions (SnackBars and the form's
+  error box), which TalkBack and VoiceOver read out. After a booking,
+  focus goes back to the bus that was booked, and only then does the result
+  appear, so the focus change doesn't cut it off. A form sent with mistakes
+  moves focus to the first field to fix.
+- **Large text**: every screen works at the largest font size (200%) on a
+  small phone. Rows that put two things side by side put them one above the
+  other when the text no longer fits (`fitsSideBySide`), and helper and
+  error texts wrap. `test/app/large_text_test.dart` scrolls every screen at
+  that size in both languages.
+
+To try it on Android: Settings > Accessibility > TalkBack, and Display size
+and text > Font size at the largest setting (or
+`adb shell settings put system font_scale 2.0`).
 
 ## Assumptions (base setup)
 

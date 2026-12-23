@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tbd_shuttle_mobile/app/platform/method_channel_system_settings.dart';
 import 'package:tbd_shuttle_mobile/features/settings/data/shared_prefs_settings_store.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/app_info.dart';
+import 'package:tbd_shuttle_mobile/features/settings/domain/entities/language_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/theme_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/repositories/settings_ports.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/usecases/settings_usecases.dart';
@@ -38,6 +39,38 @@ void main() {
         await SharedPreferences.getInstance(),
       );
       expect(await again.loadTheme(), ThemePreference.dark);
+    });
+  });
+
+  group('language preference', () {
+    test('unknown or missing names follow the phone', () {
+      expect(LanguagePreference.fromName(null), LanguagePreference.system);
+      expect(LanguagePreference.fromName('tamil'), LanguagePreference.system);
+      expect(
+        LanguagePreference.fromName('malayalam'),
+        LanguagePreference.malayalam,
+      );
+      expect(LanguagePreference.malayalam.languageCode, 'ml');
+      expect(LanguagePreference.system.languageCode, isNull);
+    });
+
+    test('is saved and read back after a restart', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = SharedPrefsSettingsStore(
+        await SharedPreferences.getInstance(),
+      );
+      expect(await store.loadLanguage(), LanguagePreference.system);
+
+      await store.saveLanguage(LanguagePreference.malayalam);
+      final again = SharedPrefsSettingsStore(
+        await SharedPreferences.getInstance(),
+      );
+      expect(await again.loadLanguage(), LanguagePreference.malayalam);
+      expect(
+        await again.loadTheme(),
+        ThemePreference.system,
+        reason: 'theme and language are stored separately',
+      );
     });
   });
 
