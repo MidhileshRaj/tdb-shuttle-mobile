@@ -8,6 +8,9 @@ import 'package:tbd_shuttle_mobile/features/booking/domain/usecases/get_bookings
 
 /// Composition root of the booking feature: the only place that binds the
 /// data implementation to the domain port.
+///
+/// Built once per app session: [createBooking] remembers unanswered booking
+/// attempts, so it must outlive any single booking screen.
 final class BookingModule {
   BookingModule(ShuttleApi api, Clock clock)
     : this.withRepository(BookingRepositoryImpl(api), clock);
