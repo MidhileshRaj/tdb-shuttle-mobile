@@ -25,6 +25,19 @@ flutter analyze      # must report no issues
 flutter test         # unit, widget and architecture tests
 ```
 
+## Using the app
+
+1. **Find a shuttle**: pick a route and one of the next 7 days. The day's
+   departures show their time (IST) and seats left; departed and full buses
+   are labelled and can't be opened.
+2. **Book**: tap a bus, enter name, mobile number and seats (the stepper
+   stops at the seats remaining, max 10), then **Book**. The list shows the
+   new seat count immediately.
+
+The mock network fails about 1 call in 5 on purpose: use **Try again** or
+pull to refresh. On every route and day, the third-from-last bus has exactly
+10 seats left and the second-from-last is full.
+
 ## Pull requests
 
 | Problem | Branch | PR |
