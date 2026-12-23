@@ -14,6 +14,8 @@ import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/passeng
 import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/phone_number.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/seat_count.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/booking_submit_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/my_bookings_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phone_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/booking_validation_messages.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/widgets/seat_stepper_field.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/widgets/trip_summary_card.dart';
@@ -129,6 +131,14 @@ class _BookingFormState extends State<_BookingForm> {
   bool _attempted = false;
 
   @override
+  void initState() {
+    super.initState();
+    // The number kept on this phone (Settings > Your mobile number).
+    final saved = context.read<SavedPhoneBloc>().state.phone;
+    if (saved != null) _phone.text = saved.formatted;
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _phone.dispose();
@@ -161,6 +171,8 @@ class _BookingFormState extends State<_BookingForm> {
         context.read<TripsBloc>().add(
           TripSeatsBooked(booking.tripId, booking.seats),
         );
+        context.read<SavedPhoneBloc>().add(SavedPhoneUsed(booking.phone));
+        context.read<MyBookingsBloc>().add(MyBookingsBookingAdded(booking));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

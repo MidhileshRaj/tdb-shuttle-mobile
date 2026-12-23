@@ -168,7 +168,11 @@ void main() {
 
     expect(_errorWith('had already gone through'), findsOneWidget);
     expect(_errorWith('3 seats'), findsOneWidget);
-    expect(find.text('7 of 49 seats left'), findsOneWidget, reason: 'refreshed');
+    expect(
+      find.text('7 of 49 seats left'),
+      findsOneWidget,
+      reason: 'refreshed',
+    );
     expect(await _bookingsOnServer(tester, api), 1);
   });
 

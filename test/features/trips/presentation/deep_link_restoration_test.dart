@@ -213,27 +213,28 @@ void main() {
     expect(tripTile(SeedTrips.departed), findsOneWidget);
   });
 
-  testWidgets('system back after a deep link returns to the selection before it', (
-    tester,
-  ) async {
-    await pumpApp(tester, reliableApi());
-    await tester.tap(find.byKey(SeedTrips.tomorrowChip));
-    await tester.pumpAndSettle();
-    _expectSelection(tester, 'NLK-PMB', '2026-12-24');
+  testWidgets(
+    'system back after a deep link returns to the selection before it',
+    (tester) async {
+      await pumpApp(tester, reliableApi());
+      await tester.tap(find.byKey(SeedTrips.tomorrowChip));
+      await tester.pumpAndSettle();
+      _expectSelection(tester, 'NLK-PMB', '2026-12-24');
 
-    await _sendDeepLink(tester, _link);
-    await tester.pumpAndSettle();
-    _expectSelection(tester, 'CGN-PMB', '2026-12-27');
+      await _sendDeepLink(tester, _link);
+      await tester.pumpAndSettle();
+      _expectSelection(tester, 'CGN-PMB', '2026-12-27');
 
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    _expectSelection(tester, 'NLK-PMB', '2026-12-24');
-    expect(tripTile(SeedTrips.tenLeft), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      _expectSelection(tester, 'NLK-PMB', '2026-12-24');
+      expect(tripTile(SeedTrips.tenLeft), findsOneWidget);
 
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    _expectSelection(tester, 'NLK-PMB', '2026-12-23');
-  });
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      _expectSelection(tester, 'NLK-PMB', '2026-12-23');
+    },
+  );
 
   testWidgets('system back after a deep link from the booking form returns to '
       'the selection before it', (tester) async {

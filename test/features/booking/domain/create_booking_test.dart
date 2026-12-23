@@ -173,7 +173,11 @@ void main() {
   });
 
   test('unanswered attempts are tracked per trip', () async {
-    final repository = _ScriptedRepository([const NetworkFailure(), null, null]);
+    final repository = _ScriptedRepository([
+      const NetworkFailure(),
+      null,
+      null,
+    ]);
     final create = build(repository);
 
     await expectLater(create(_request()), throwsA(isA<NetworkFailure>()));

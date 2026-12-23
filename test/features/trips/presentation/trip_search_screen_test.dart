@@ -13,6 +13,7 @@ class _NoTripsApi extends MockShuttleApi {
   _NoTripsApi()
     : super(
         failureRate: 0,
+        responseLossRate: 0,
         minLatency: Duration.zero,
         maxLatency: Duration.zero,
         clock: testClock,

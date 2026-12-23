@@ -198,18 +198,21 @@ void main() {
       expect(await api.getBookings('9123456789'), hasLength(1));
     });
 
-    test('a replay returns the booking even after its seats sold out', () async {
-      final trip = await tenLeft();
-      final first = await api.createBooking(
-        _request(trip.id, seats: 3, key: 'attempt-sold-out'),
-      );
-      await api.createBooking(_request(trip.id, seats: 7)); // now full
+    test(
+      'a replay returns the booking even after its seats sold out',
+      () async {
+        final trip = await tenLeft();
+        final first = await api.createBooking(
+          _request(trip.id, seats: 3, key: 'attempt-sold-out'),
+        );
+        await api.createBooking(_request(trip.id, seats: 7)); // now full
 
-      final again = await api.createBooking(
-        _request(trip.id, seats: 3, key: 'attempt-sold-out'),
-      );
-      expect(again.id, first.id);
-    });
+        final again = await api.createBooking(
+          _request(trip.id, seats: 3, key: 'attempt-sold-out'),
+        );
+        expect(again.id, first.id);
+      },
+    );
 
     test('the same key with different details is a conflict that names the '
         'booking already made', () async {

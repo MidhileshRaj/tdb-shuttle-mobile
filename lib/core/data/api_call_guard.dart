@@ -52,6 +52,6 @@ Failure mapApiException(ApiException e) => switch (e.code) {
     (final String id, final int seats) when id.trim().isNotEmpty =>
       BookingAlreadyPlacedFailure(bookingId: BookingId(id), seats: seats),
     // Only a server bug would omit the details; don't invent a booking id.
-    _ =>UnexpectedFailure('Malformed idempotency conflict: ${e.message}'),
+    _ => UnexpectedFailure('Malformed idempotency conflict: ${e.message}'),
   },
 };

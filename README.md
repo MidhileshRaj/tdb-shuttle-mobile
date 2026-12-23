@@ -27,12 +27,22 @@ flutter test         # unit, widget and architecture tests
 
 ## Using the app
 
-1. **Find a shuttle**: pick a route and one of the next 7 days. The day's
+The bottom bar has three tabs; each keeps its place when you switch, and
+system back on another tab returns to **Find a bus**.
+
+1. **Find a bus**: pick a route and one of the next 7 days. The day's
    departures show their time (IST) and seats left; departed and full buses
    are labelled and can't be opened.
 2. **Book**: tap a bus, enter name, mobile number and seats (the stepper
    stops at the seats remaining, max 10), then **Book**. The list shows the
-   new seat count immediately.
+   new seat count immediately. The form opens full screen, above the bar.
+3. **My bookings**: enter the mobile number you booked with (no account) to
+   see your bookings, upcoming and past, and cancel the ones that haven't
+   left (see [My bookings and cancellation](#my-bookings-and-cancellation)).
+   Try the demo number `98765 43210`.
+4. **Settings**: theme (System, Light or Dark), the mobile number kept on
+   this phone, the permissions the app uses (none), a shortcut to the
+   phone's settings for the app, and the version and open-source licences.
 
 The mock network is unreliable on purpose: about 1 request in 5 is lost on
 the way to the server, and 1 response in 10 is lost on the way back after
@@ -102,11 +112,16 @@ lib/
     │   ├── data/             # DTO mappers, repository implementation
     │   ├── presentation/     # providers, screens, widgets
     │   └── trips_dependencies.dart   # binds data impl -> domain port
-    └── booking/              # Booking, cancellation
-        ├── domain/           # value objects (name, phone, seats), entities, use cases
-        ├── data/
+    ├── booking/              # Booking, my bookings, cancellation, saved number
+    │   ├── domain/           # value objects (name, phone, seats), entities, use cases
+    │   ├── data/
+    │   ├── presentation/
+    │   └── booking_dependencies.dart # BookingModule
+    └── settings/             # Theme, app info, phone settings shortcut
+        ├── domain/           # ThemePreference, AppInfo, ports, use cases
+        ├── data/             # shared_preferences store, package_info source
         ├── presentation/
-        └── booking_dependencies.dart # BookingModule
+        └── settings_dependencies.dart # SettingsModule
 ```
 
 Dependency rules (enforced by `test/architecture_test.dart`):
@@ -127,9 +142,9 @@ the mock with a real HTTP client means passing a different `ShuttleApi` to
 
 | Concern | Choice | Why |
 | --- | --- | --- |
-| State | Bloc (`flutter_bloc`) | Every flow is driven by sealed events and immutable states (`RoutesBloc`, `TripSearchBloc`, `TripsBloc`, `BookingSubmitBloc`), easy to trace and test with `bloc_test`. `bloc_concurrency` transformers make concurrency explicit: `restartable()` cancels a superseded load, `droppable()` ignores a second booking submit while one is in flight. |
+| State | Bloc (`flutter_bloc`) | Every flow is driven by sealed events and immutable states (`RoutesBloc`, `TripSearchBloc`, `TripsBloc`, `BookingSubmitBloc`, `MyBookingsBloc`, `SavedPhoneBloc`, `SettingsBloc`), easy to trace and test with `bloc_test`. `bloc_concurrency` transformers make concurrency explicit: `restartable()` cancels a superseded load, `droppable()` ignores a second booking submit while one is in flight. |
 | DI | Constructor injection + `RepositoryProvider` | `AppDependencies` builds the graph once; feature modules expose use cases; tests pass a different `ShuttleApi`. |
-| Navigation | go_router | Declarative, URL-based: deep links (P2) map directly to routes. |
+| Navigation | go_router, `StatefulShellRoute` | Declarative, URL-based: deep links (P2) map directly to routes. One navigator per tab keeps each tab's state; the booking form sits above the shell. |
 | Errors | Sealed `Failure` hierarchy | Data layer converts every backend/transport error; UI switches exhaustively. |
 | Time | Fixed UTC+05:30 (`Ist`) | India has no DST, so a constant offset is exact without a tz database. |
 | Dates | `ServiceDate` value object | A trip's "date" is its IST calendar day, independent of device time zone. |
@@ -145,7 +160,7 @@ the mock with a real HTTP client means passing a different `ShuttleApi` to
 | `getTrips(routeId, date)` | Trips on a route for an IST date, sorted by departure |
 | `createBooking(request)` | Book seats (idempotency key, name, phone, seats); decrements remaining seats |
 | `getBookings(phone)` | A pilgrim's bookings |
-| `cancelBooking(bookingId)` | Cancel and release seats; returns the updated booking |
+| `cancelBooking(bookingId)` | Cancel and release seats; returns the updated booking. A second cancel answers `alreadyCancelled` and changes nothing |
 
 Behaviour:
 
@@ -208,6 +223,46 @@ retry after the response was lost.
 The key lives for the app session. An attempt that was never answered before
 the app was killed is not remembered: persisting pending keys would cover
 that, and is left out of scope.
+
+## My bookings and cancellation
+
+There is no login, so bookings are found by the mobile number they were made
+with, as at a counter. All dates and times are shown in IST, whatever the
+phone's time zone.
+
+- Each booking shows its route, date, departure time (IST), seats,
+  passenger, booking ID and status: **Confirmed**, **Cancelling**,
+  **Cancelled** or **Departed**. Upcoming bookings come first; past ones
+  follow, most recent first.
+- **Cancel** asks for confirmation, then shows the booking as cancelled at
+  once (optimistic), before the server answers:
+  - confirmed by the server: it stays cancelled, and the released seats
+    show on the bus list;
+  - refused or unreachable: it goes back to **Confirmed**, and a message
+    says why, with **Retry** when trying again can help.
+- Cancelling is safe to retry: if a cancel reached the server but its
+  answer was lost, the retry gets "already cancelled", which the app treats
+  as success rather than an error.
+- A departed booking has no cancel button and says why: "Can't be
+  cancelled: this bus left at 8:00 AM IST." The app checks this itself, and
+  the server checks it again.
+- A booking made in the app appears in the list without a reload; pull down
+  to refresh.
+
+The mobile number is remembered on this phone (with a switch in Settings to
+turn that off, which forgets it), so the booking form and My bookings start
+with it.
+
+## Settings and privacy
+
+- **Theme**: System, Light or Dark, remembered on the phone.
+- **Permissions**: none. The release build declares no Android permissions
+  (the debug build has `INTERNET` for Flutter tooling only), so Settings
+  lists location, camera, contacts and notifications as not used, with a
+  shortcut to the phone's settings for the app (a small platform channel on
+  Android and iOS).
+- **Data on the phone**: the last route and date, the theme and, if allowed,
+  the mobile number. Nothing else is stored, and there is no account.
 
 ## Assumptions (base setup)
 
