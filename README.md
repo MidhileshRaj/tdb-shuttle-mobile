@@ -34,9 +34,12 @@ flutter test         # unit, widget and architecture tests
    stops at the seats remaining, max 10), then **Book**. The list shows the
    new seat count immediately.
 
-The mock network fails about 1 call in 5 on purpose: use **Try again** or
-pull to refresh. On every route and day, the third-from-last bus has exactly
-10 seats left and the second-from-last is full.
+The mock network is unreliable on purpose: about 1 request in 5 is lost on
+the way to the server, and 1 response in 10 is lost on the way back after
+the server already acted. Use **Try again** or pull to refresh. A booking
+that fails can always be retried: it is never booked twice (see
+[Safe booking](#safe-booking)). On every route and day, the third-from-last
+bus has exactly 10 seats left and the second-from-last is full.
 
 ## Deep links
 
@@ -124,7 +127,7 @@ the mock with a real HTTP client means passing a different `ShuttleApi` to
 
 | Concern | Choice | Why |
 | --- | --- | --- |
-| State | Bloc (`flutter_bloc`) | Every flow is driven by sealed events and immutable states (`RoutesBloc`, `TripSearchBloc`, `TripsBloc`, `BookingSubmitBloc`), easy to trace and test with `bloc_test`. `bloc_concurrency` transformers make concurrency explicit: `restartable()` cancels a superseded load. |
+| State | Bloc (`flutter_bloc`) | Every flow is driven by sealed events and immutable states (`RoutesBloc`, `TripSearchBloc`, `TripsBloc`, `BookingSubmitBloc`), easy to trace and test with `bloc_test`. `bloc_concurrency` transformers make concurrency explicit: `restartable()` cancels a superseded load, `droppable()` ignores a second booking submit while one is in flight. |
 | DI | Constructor injection + `RepositoryProvider` | `AppDependencies` builds the graph once; feature modules expose use cases; tests pass a different `ShuttleApi`. |
 | Navigation | go_router | Declarative, URL-based: deep links (P2) map directly to routes. |
 | Errors | Sealed `Failure` hierarchy | Data layer converts every backend/transport error; UI switches exhaustively. |
@@ -140,16 +143,21 @@ the mock with a real HTTP client means passing a different `ShuttleApi` to
 | --- | --- |
 | `getRoutes()` | List routes |
 | `getTrips(routeId, date)` | Trips on a route for an IST date, sorted by departure |
-| `createBooking(request)` | Book seats (name, phone, seats); decrements remaining seats |
+| `createBooking(request)` | Book seats (idempotency key, name, phone, seats); decrements remaining seats |
 | `getBookings(phone)` | A pilgrim's bookings |
 | `cancelBooking(bookingId)` | Cancel and release seats; returns the updated booking |
 
 Behaviour:
 
-- Every call returns a `Future` after a random 200–1500 ms delay.
-- Calls fail with `ApiException(network)` at a configurable `failureRate`
-  (default 20%). The failure is decided before the request is applied, so a
-  failed call never changed server state.
+- Every call returns a `Future` after a random 200–1500 ms delay, half on
+  the way to the server and half on the way back.
+- Two kinds of network failure, both reported as `ApiException(network)`:
+  - `failureRate` (default 20%): the request is lost before the server sees
+    it, so nothing changed;
+  - `responseLossRate` (default 10%): the server applied the request, but
+    the response is lost. The client can't tell this apart from the first
+    kind, which is why bookings carry an idempotency key.
+- `createBooking` is idempotent (see [Safe booking](#safe-booking)).
 - Server-side validation mirrors the domain: Indian mobile numbers, 1–10
   seats per booking, no booking/cancelling departed trips, no overbooking.
 - `MockShuttleApi.reliable()` (zero latency, zero failures) is used in tests
@@ -165,6 +173,41 @@ Seed data (`lib/api/mock_seed.dart`, deterministic):
   and the 2nd-from-last is full; others are random.
 - Demo pilgrim phone `98765 43210` has one past, one upcoming and one
   cancelled booking.
+
+## Safe booking
+
+A booking is never made twice, whether by a double tap, a slow request, or a
+retry after the response was lost.
+
+**The mock API change.** `BookingRequestDto` has a required
+`idempotencyKey` (the `Idempotency-Key` header of a real HTTP API):
+
+| Request | Server answer |
+| --- | --- |
+| New key | Books normally, and stores the key with the booking in the same atomic step |
+| Same key, same details | Returns the booking made the first time; takes no more seats |
+| Same key, different details | `idempotencyConflict`, with the existing booking's id and seats |
+| Rejected request (seats gone, bus left, invalid) | Stores nothing, so the key can still be used |
+
+**The app.**
+
+1. `BookingSubmitBloc` uses `droppable()`: while one booking is in flight,
+   further submits are dropped, and the button shows a spinner.
+2. Back waits until the booking is answered, so the pilgrim always sees the
+   outcome.
+3. `CreateBooking` generates a random UUID key per booking attempt and keeps
+   it until the outcome is known:
+   - booked, or rejected by the server: the key is dropped;
+   - no answer (network error, 15 s timeout, unreadable response): the key
+     is kept, and the next attempt for that bus re-sends it. If the first
+     attempt reached the server, the retry returns that booking. If the
+     pilgrim changed the details meanwhile, the app shows the booking already
+     made instead of booking again.
+4. The form keeps its values after any failure.
+
+The key lives for the app session. An attempt that was never answered before
+the app was killed is not remembered: persisting pending keys would cover
+that, and is left out of scope.
 
 ## Assumptions (base setup)
 

@@ -39,8 +39,8 @@ final class AppDependencies {
     return AppDependencies._(api, clock, trips, restored);
   }
 
-  /// Production wiring: mock backend (latency, 20% failures) and
-  /// shared_preferences for the saved selection.
+  /// Production wiring: mock backend (latency, 20% of requests and 10% of
+  /// responses lost) and shared_preferences for the saved selection.
   static Future<AppDependencies> mock() async {
     final prefs = await SharedPreferences.getInstance();
     return load(
