@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/widgets/large_text.dart';
 import 'package:tbd_shuttle_mobile/features/trips/domain/entities/trip.dart';
 
 /// Seats at or below this count are highlighted as "only N left".
@@ -64,6 +65,65 @@ class TripTile extends StatelessWidget {
     };
     final mutedText = bookable ? scheme.onSurface : scheme.onSurfaceVariant;
 
+    final Widget timeColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          time,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: mutedText,
+            decoration: availability == TripAvailability.departed
+                ? TextDecoration.lineThrough
+                : null,
+          ),
+        ),
+        Text(
+          l10n.istLabel,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+    final Widget details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: badgeBackground,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: Text(
+              status,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: badgeForeground,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: trip.bookedSeats / trip.capacity,
+            minHeight: 6,
+            backgroundColor: scheme.surfaceContainerHighest,
+            color: badgeForeground.withValues(alpha: 0.7),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.tripSeatsFree(trip.remainingSeats, trip.capacity),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+
     return MergeSemantics(
       key: keyFor(trip.id),
       child: Semantics(
@@ -80,81 +140,47 @@ class TripTile extends StatelessWidget {
             child: ExcludeSemantics(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          time,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: mutedText,
-                            decoration:
-                                availability == TripAvailability.departed
-                                ? TextDecoration.lineThrough
-                                : null,
-                          ),
-                        ),
-                        Text(
-                          l10n.istLabel,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final chevron = bookable
+                        ? Icon(
+                            Icons.chevron_right_rounded,
+                            color: scheme.primary,
+                          )
+                        : null;
+                    // With large text the time takes too much of the row,
+                    // so it goes above the details instead of beside them.
+                    if (!fitsSideBySide(
+                      context,
+                      constraints.maxWidth,
+                      baseWidth: 200,
+                    )) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: badgeBackground,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              child: Text(
-                                status,
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  color: badgeForeground,
-                                ),
-                              ),
-                            ),
+                          Row(
+                            children: [
+                              Expanded(child: timeColumn),
+                              ?chevron,
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: trip.bookedSeats / trip.capacity,
-                              minHeight: 6,
-                              backgroundColor: scheme.surfaceContainerHighest,
-                              color: badgeForeground.withValues(alpha: 0.7),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            l10n.tripSeatsFree(
-                              trip.remainingSeats,
-                              trip.capacity,
-                            ),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
+                          const SizedBox(height: 12),
+                          details,
                         ],
-                      ),
-                    ),
-                    if (bookable) ...[
-                      const SizedBox(width: 8),
-                      Icon(Icons.chevron_right_rounded, color: scheme.primary),
-                    ],
-                  ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        timeColumn,
+                        const SizedBox(width: 16),
+                        Expanded(child: details),
+                        if (chevron != null) ...[
+                          const SizedBox(width: 8),
+                          chevron,
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),

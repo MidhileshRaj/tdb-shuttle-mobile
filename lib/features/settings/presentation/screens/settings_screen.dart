@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/widgets/large_text.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/entities/saved_phone.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phone_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/language_preference.dart';
@@ -271,18 +272,33 @@ class _Permissions extends StatelessWidget {
           subtitle: Text(l10n.noPermissionsMessage),
         ),
         for (final (icon, name) in unused)
-          MergeSemantics(
-            child: ListTile(
-              dense: true,
-              leading: Icon(icon, color: theme.colorScheme.onSurfaceVariant),
-              title: Text(name),
-              trailing: Text(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final notUsed = Text(
                 l10n.notUsed,
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
-              ),
-            ),
+              );
+              // With large text "Not used" goes under the name.
+              final beside = fitsSideBySide(
+                context,
+                constraints.maxWidth,
+                baseWidth: 300,
+              );
+              return MergeSemantics(
+                child: ListTile(
+                  dense: true,
+                  leading: Icon(
+                    icon,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  title: Text(name),
+                  subtitle: beside ? null : notUsed,
+                  trailing: beside ? notUsed : null,
+                ),
+              );
+            },
           ),
         const Divider(height: 1),
         ListTile(

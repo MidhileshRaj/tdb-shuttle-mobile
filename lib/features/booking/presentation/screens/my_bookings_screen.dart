@@ -9,6 +9,7 @@ import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/failure_message.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/widgets/large_text.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/widgets/state_views.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/entities/booking.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/phone_number.dart';
@@ -386,24 +387,39 @@ class _BookingCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.routeName(booking.origin, booking.destination),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: muted ? scheme.onSurfaceVariant : null,
-                    ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final route = Text(
+                  l10n.routeName(booking.origin, booking.destination),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: muted ? scheme.onSurfaceVariant : null,
                   ),
-                ),
-                const SizedBox(width: 8),
-                _StatusChip(
+                );
+                final status = _StatusChip(
                   booking: booking,
                   departed: departed,
                   cancelling: cancelling,
-                ),
-              ],
+                );
+                // With large text the status goes under the route.
+                if (!fitsSideBySide(
+                  context,
+                  constraints.maxWidth,
+                  baseWidth: 260,
+                )) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [route, const SizedBox(height: 8), status],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: route),
+                    const SizedBox(width: 8),
+                    status,
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 8),
             _Detail(icon: Icons.event_outlined, text: _when(context, booking)),
