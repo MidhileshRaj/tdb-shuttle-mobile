@@ -90,6 +90,33 @@ void main() {
     expect(tripTile(TripId('CGN-PMB-20261227-0430')), findsOneWidget);
   });
 
+  testWidgets('the linked route chip is scrolled into view on a phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2280);
+    tester.view.devicePixelRatio = 2.75; // ~393 x 829 dp
+    addTearDown(tester.view.reset);
+    tester.binding.platformDispatcher.defaultRouteNameTestValue = _link;
+    addTearDown(
+      tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+    );
+
+    await tester.pumpWidget(
+      TdbShuttleApp(
+        dependencies: AppDependencies(api: reliableApi(), clock: testClock),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final screenWidth =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    for (final key in ['route-CGN-PMB', 'date-2026-12-27']) {
+      final chip = tester.getRect(find.byKey(ValueKey(key)));
+      expect(chip.left, greaterThanOrEqualTo(0), reason: key);
+      expect(chip.right, lessThanOrEqualTo(screenWidth), reason: key);
+    }
+  });
+
   testWidgets('opening the same link again after moving away re-applies it', (
     tester,
   ) async {
