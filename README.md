@@ -277,13 +277,23 @@ and `gen-l10n`). The English strings are the template.
   Widgets read strings with `context.l10n` and format dates, times and seat
   counts with `context.format`.
 - The language follows the phone (Malayalam phones get Malayalam; anything
-  else gets English) unless Settings > Language picks one. The choice is
+  else gets English) unless the translate button in the top bar (or
+  Settings > Language) picks one. The choice is
   stored with `shared_preferences` and applied from the first frame.
 - Dates use the chosen language ("വ്യാഴാഴ്ച, 24 ഡിസംബർ"); times stay in
   IST in both languages.
 - Route and stop names come from the server and are shown as sent.
 - The Malayalam text was written for this assessment and should be reviewed
   by a native speaker before release.
+
+## Look and colours
+
+The app uses Devaswom maroon with temple gold. Every colour is defined in
+`lib/core/presentation/theme/app_palette.dart`; the theme
+(`app_theme.dart`), light and dark modes and the seat/booking status
+colours (`StatusColors`) are built from it. To re-brand, change the palette
+and run `flutter test`: the contrast check fails if text becomes hard to
+read.
 
 ## Accessibility
 
