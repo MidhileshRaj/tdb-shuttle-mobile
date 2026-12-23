@@ -136,6 +136,7 @@
   "languageSystem": "ഫോണിന്റെ ഭാഷ",
   "languageEnglish": "English",
   "languageMalayalam": "മലയാളം",
+  "languageMenuTooltip": "ഭാഷ: {current}",
   "sectionPhone": "നിങ്ങളുടെ മൊബൈൽ നമ്പർ",
   "rememberPhone": "എന്റെ മൊബൈൽ നമ്പർ ഓർമ്മിക്കുക",
   "rememberPhoneHelp": "ബുക്കിംഗ് ഫോമിലും എന്റെ ബുക്കിംഗുകളിലും സ്വയം പൂരിപ്പിക്കും. ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കുന്നു; ഇത് ഓഫാക്കിയാൽ നമ്പർ മറക്കും.",

@@ -508,6 +508,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageMalayalam => 'മലയാളം';
 
   @override
+  String languageMenuTooltip(String current) {
+    return 'Language: $current';
+  }
+
+  @override
   String get sectionPhone => 'Your mobile number';
 
   @override

@@ -16,6 +16,7 @@ import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/phone_n
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/my_bookings_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phone_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/booking_validation_messages.dart';
+import 'package:tbd_shuttle_mobile/features/settings/presentation/widgets/language_menu_button.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trips_bloc.dart';
 
 /// The pilgrim's bookings, found by the mobile number they booked with, and
@@ -140,7 +141,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              SliverAppBar.medium(title: Text(context.l10n.myBookingsTitle)),
+              SliverAppBar.medium(
+                title: Text(context.l10n.myBookingsTitle),
+                actions: const [LanguageMenuButton()],
+              ),
               SliverPadding(
                 // Room above the field for its floating label.
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),

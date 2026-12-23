@@ -297,6 +297,11 @@
   "languageSystem": "Phone's language",
   "languageEnglish": "English",
   "languageMalayalam": "മലയാളം",
+  "languageMenuTooltip": "Language: {current}",
+  "@languageMenuTooltip": {
+    "description": "Tooltip and screen reader label of the language button in the top bar, with the language in use.",
+    "placeholders": { "current": { "type": "String" } }
+  },
   "sectionPhone": "Your mobile number",
   "rememberPhone": "Remember my mobile number",
   "rememberPhoneHelp": "Fills in the booking form and My bookings. Kept only on this phone; turning this off forgets it.",

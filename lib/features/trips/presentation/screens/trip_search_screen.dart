@@ -10,6 +10,7 @@ import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/bloc/load_state.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/widgets/state_views.dart';
+import 'package:tbd_shuttle_mobile/features/settings/presentation/widgets/language_menu_button.dart';
 import 'package:tbd_shuttle_mobile/features/trips/domain/entities/shuttle_route.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trip_query.dart';
@@ -183,6 +184,7 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                             icon: const Icon(Icons.share_outlined),
                             onPressed: () => _copyShareLink(query),
                           ),
+                        const LanguageMenuButton(),
                       ],
                     ),
                     _SectionHeader(l10n.sectionRoute),

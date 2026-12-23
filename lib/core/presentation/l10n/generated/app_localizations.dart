@@ -859,6 +859,12 @@ abstract class AppLocalizations {
   /// **'മലയാളം'**
   String get languageMalayalam;
 
+  /// Tooltip and screen reader label of the language button in the top bar, with the language in use.
+  ///
+  /// In en, this message translates to:
+  /// **'Language: {current}'**
+  String languageMenuTooltip(String current);
+
   /// No description provided for @sectionPhone.
   ///
   /// In en, this message translates to:

@@ -7,6 +7,8 @@ import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phon
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/language_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/theme_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/settings/presentation/language_locale.dart';
+import 'package:tbd_shuttle_mobile/features/settings/presentation/widgets/language_menu_button.dart';
 
 /// App preferences for a pilgrim without an account: theme, the mobile
 /// number kept on the phone, permissions, and information about the app.
@@ -36,7 +38,10 @@ class SettingsScreen extends StatelessWidget {
       child: Scaffold(
         body: CustomScrollView(
           slivers: [
-            SliverAppBar.medium(title: Text(l10n.settingsTitle)),
+            SliverAppBar.medium(
+              title: Text(l10n.settingsTitle),
+              actions: const [LanguageMenuButton()],
+            ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               sliver: SliverList.list(
@@ -110,11 +115,6 @@ class _LanguageSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final language = context.select((SettingsBloc b) => b.state.language);
     final l10n = context.l10n;
-    final options = [
-      (LanguagePreference.system, l10n.languageSystem),
-      (LanguagePreference.english, l10n.languageEnglish),
-      (LanguagePreference.malayalam, l10n.languageMalayalam),
-    ];
     return RadioGroup<LanguagePreference>(
       groupValue: language,
       onChanged: (value) {
@@ -132,19 +132,12 @@ class _LanguageSelector extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
-          for (final (value, label) in options)
+          for (final value in LanguagePreference.values)
             RadioListTile<LanguagePreference>(
               key: SettingsScreen.languageKey(value),
               value: value,
-              title: Text(
-                label,
-                // Each language name is spoken in its own language.
-                locale: switch (value) {
-                  LanguagePreference.english => const Locale('en'),
-                  LanguagePreference.malayalam => const Locale('ml'),
-                  LanguagePreference.system => null,
-                },
-              ),
+              // Each language name is spoken in its own language.
+              title: Text(value.label(l10n), locale: value.locale),
             ),
         ],
       ),
