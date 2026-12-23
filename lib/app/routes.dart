@@ -7,6 +7,8 @@ abstract final class AppRoutes {
   static const String home = '/';
   static const String trips = '/trips';
   static const String bookingPath = '/book';
+  static const String myBookings = '/bookings';
+  static const String settings = '/settings';
 
   /// Custom URL scheme registered on Android and iOS.
   static const String scheme = 'tdbshuttle';

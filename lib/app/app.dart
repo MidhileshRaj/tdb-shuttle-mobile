@@ -7,6 +7,10 @@ import 'package:tbd_shuttle_mobile/core/domain/clock.dart';
 import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/theme/app_theme.dart';
 import 'package:tbd_shuttle_mobile/features/booking/booking_dependencies.dart';
+import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phone_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/settings/presentation/theme_mode.dart';
+import 'package:tbd_shuttle_mobile/features/settings/settings_dependencies.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trip_search_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trips_bloc.dart';
@@ -26,6 +30,9 @@ class TdbShuttleApp extends StatefulWidget {
 class _TdbShuttleAppState extends State<TdbShuttleApp> {
   late final GoRouter _router = createRouter();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  // Built once: switching theme only flips `themeMode`.
+  final ThemeData _light = AppTheme.light();
+  final ThemeData _dark = AppTheme.dark();
 
   @override
   void dispose() {
@@ -41,12 +48,25 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
         RepositoryProvider<Clock>.value(value: deps.clock),
         RepositoryProvider<TripsModule>.value(value: deps.trips),
         RepositoryProvider<BookingModule>.value(value: deps.booking),
+        RepositoryProvider<SettingsModule>.value(value: deps.settings),
       ],
       // App-wide blocs: the selection and trip list are shared by the search
       // screen and the booking screen pushed on top of it, and a deep link
-      // may change them at any time.
+      // may change them at any time. Settings and the saved number are read
+      // by several tabs.
       child: MultiBlocProvider(
         providers: [
+          BlocProvider(
+            create: (_) =>
+                SettingsBloc(deps.settings, theme: deps.restoredTheme)
+                  ..add(const SettingsStarted()),
+          ),
+          BlocProvider(
+            create: (_) => SavedPhoneBloc(
+              deps.booking.saveSavedPhone,
+              initial: deps.restoredPhone,
+            ),
+          ),
           BlocProvider(
             create: (_) =>
                 RoutesBloc(deps.trips.getRoutes)..add(const RoutesRequested()),
@@ -60,31 +80,37 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
           ),
           BlocProvider(create: (_) => TripsBloc(deps.trips.getTrips)),
         ],
-        child: MaterialApp.router(
-          title: 'TDB Shuttle',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          routerConfig: _router,
-          scaffoldMessengerKey: _messengerKey,
-          // Notices (e.g. "that date has passed") are shown here, above the
-          // routes, so they survive the page swap after a deep link.
-          builder: (context, child) =>
-              BlocListener<TripSearchBloc, TripSearchState>(
-                listenWhen: (previous, current) =>
-                    current.noticeSeq != previous.noticeSeq &&
-                    current.notice != null,
-                listener: (context, state) {
-                  _messengerKey.currentState
-                    ?..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      SnackBar(
-                        content: Text(TripSearchMessages.notice(state.notice!)),
-                      ),
-                    );
-                },
-                child: child ?? const SizedBox.shrink(),
-              ),
+        child: BlocBuilder<SettingsBloc, SettingsState>(
+          buildWhen: (previous, current) => previous.theme != current.theme,
+          builder: (context, settings) => MaterialApp.router(
+            title: 'TDB Shuttle',
+            debugShowCheckedModeBanner: false,
+            theme: _light,
+            darkTheme: _dark,
+            themeMode: settings.theme.themeMode,
+            routerConfig: _router,
+            scaffoldMessengerKey: _messengerKey,
+            // Notices (e.g. "that date has passed") are shown here, above the
+            // routes, so they survive the page swap after a deep link.
+            builder: (context, child) =>
+                BlocListener<TripSearchBloc, TripSearchState>(
+                  listenWhen: (previous, current) =>
+                      current.noticeSeq != previous.noticeSeq &&
+                      current.notice != null,
+                  listener: (context, state) {
+                    _messengerKey.currentState
+                      ?..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            TripSearchMessages.notice(state.notice!),
+                          ),
+                        ),
+                      );
+                  },
+                  child: child ?? const SizedBox.shrink(),
+                ),
+          ),
         ),
       ),
     );

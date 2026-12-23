@@ -33,14 +33,23 @@ Finder inTile(TripId id, String text) =>
     find.descendant(of: tripTile(id), matching: find.text(text));
 
 /// Pumps the whole app on a tall surface so every trip is on screen.
-Future<void> pumpApp(WidgetTester tester, MockShuttleApi api) async {
+Future<void> pumpApp(WidgetTester tester, MockShuttleApi api) =>
+    pumpAppWith(tester, AppDependencies(api: api, clock: testClock));
+
+/// Like [pumpApp], with a graph the test built (saved data, fakes).
+Future<void> pumpAppWith(
+  WidgetTester tester,
+  AppDependencies dependencies,
+) async {
   tester.view.physicalSize = const Size(900, 4200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    TdbShuttleApp(
-      dependencies: AppDependencies(api: api, clock: testClock),
-    ),
-  );
+  await tester.pumpWidget(TdbShuttleApp(dependencies: dependencies));
+  await tester.pumpAndSettle();
+}
+
+/// Taps a bottom navigation tab.
+Future<void> openTab(WidgetTester tester, Key tab) async {
+  await tester.tap(find.byKey(tab));
   await tester.pumpAndSettle();
 }
