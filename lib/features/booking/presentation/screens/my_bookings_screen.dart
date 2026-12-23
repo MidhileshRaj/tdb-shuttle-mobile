@@ -85,6 +85,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final phone = PhoneNumber(_phone.text);
+    _phone.text = phone.formatted;
     context.read<MyBookingsBloc>().add(MyBookingsRequested(phone));
     context.read<SavedPhoneBloc>().add(SavedPhoneUsed(phone));
   }
@@ -144,7 +145,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             slivers: [
               SliverAppBar.medium(title: const Text('My bookings')),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                // Room above the field for its floating label.
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 sliver: SliverToBoxAdapter(
                   child: _PhoneLookup(
                     formKey: _formKey,
