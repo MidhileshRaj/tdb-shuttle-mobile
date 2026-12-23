@@ -7,6 +7,7 @@ import 'package:tbd_shuttle_mobile/core/domain/clock.dart';
 import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/theme/app_theme.dart';
 import 'package:tbd_shuttle_mobile/features/booking/booking_dependencies.dart';
+import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/my_bookings_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phone_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/settings/presentation/bloc/settings_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/settings/presentation/theme_mode.dart';
@@ -52,8 +53,8 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
       ],
       // App-wide blocs: the selection and trip list are shared by the search
       // screen and the booking screen pushed on top of it, and a deep link
-      // may change them at any time. Settings and the saved number are read
-      // by several tabs.
+      // may change them at any time. Settings, the saved number and the
+      // pilgrim's bookings are read by several tabs.
       child: MultiBlocProvider(
         providers: [
           BlocProvider(
@@ -65,6 +66,15 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
             create: (_) => SavedPhoneBloc(
               deps.booking.saveSavedPhone,
               initial: deps.restoredPhone,
+            ),
+          ),
+          // App-wide so the tab keeps its list, and a new booking can be
+          // added to it from the booking form.
+          BlocProvider(
+            create: (_) => MyBookingsBloc(
+              getBookings: deps.booking.getBookings,
+              cancelBooking: deps.booking.cancelBooking,
+              clock: deps.clock,
             ),
           ),
           BlocProvider(

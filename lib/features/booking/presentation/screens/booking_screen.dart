@@ -14,6 +14,7 @@ import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/passeng
 import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/phone_number.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/seat_count.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/booking_submit_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/my_bookings_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phone_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/booking_validation_messages.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/widgets/seat_stepper_field.dart';
@@ -171,6 +172,7 @@ class _BookingFormState extends State<_BookingForm> {
           TripSeatsBooked(booking.tripId, booking.seats),
         );
         context.read<SavedPhoneBloc>().add(SavedPhoneUsed(booking.phone));
+        context.read<MyBookingsBloc>().add(MyBookingsBookingAdded(booking));
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

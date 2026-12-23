@@ -9,6 +9,7 @@ import 'package:tbd_shuttle_mobile/core/presentation/widgets/state_views.dart';
 import 'package:tbd_shuttle_mobile/features/booking/booking_dependencies.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/booking_submit_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/screens/booking_screen.dart';
+import 'package:tbd_shuttle_mobile/features/booking/presentation/screens/my_bookings_screen.dart';
 import 'package:tbd_shuttle_mobile/features/settings/presentation/screens/settings_screen.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trip_query.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/screens/trip_search_screen.dart';
@@ -22,6 +23,12 @@ abstract final class AppTabs {
     icon: Icons.directions_bus_outlined,
     selectedIcon: Icons.directions_bus_filled_rounded,
   );
+  static const myBookings = AppTab(
+    key: ValueKey('tab-bookings'),
+    label: 'My bookings',
+    icon: Icons.confirmation_number_outlined,
+    selectedIcon: Icons.confirmation_number_rounded,
+  );
   static const settings = AppTab(
     key: ValueKey('tab-settings'),
     label: 'Settings',
@@ -29,11 +36,12 @@ abstract final class AppTabs {
     selectedIcon: Icons.settings_rounded,
   );
 
-  static const all = [find, settings];
+  static const all = [find, myBookings, settings];
 }
 
 /// Routes:
-/// - a bottom-bar shell with one branch per tab (`/`, `/settings`);
+/// - a bottom-bar shell with one branch per tab (`/`, `/bookings`,
+///   `/settings`);
 /// - `/book?…`, the booking form, full screen above the shell.
 ///
 /// Deep links: Android and iOS hand the router the full URI, e.g.
@@ -66,6 +74,15 @@ GoRouter createRouter() {
                     builder: (context, state) => _bookingPage(state),
                   ),
                 ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.myBookings,
+                name: 'myBookings',
+                builder: (context, state) => const MyBookingsScreen(),
               ),
             ],
           ),
