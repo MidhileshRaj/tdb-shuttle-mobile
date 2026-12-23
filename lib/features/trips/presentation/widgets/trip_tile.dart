@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/theme/app_palette.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/widgets/large_text.dart';
 import 'package:tbd_shuttle_mobile/features/trips/domain/entities/trip.dart';
 
@@ -50,20 +51,19 @@ class TripTile extends StatelessWidget {
     final time = context.format.time(trip.departure);
     final status = statusLabel(l10n, trip, now);
 
-    final (badgeBackground, badgeForeground) = switch (availability) {
-      TripAvailability.departed => (
-        scheme.surfaceContainerHighest,
-        scheme.onSurfaceVariant,
-      ),
-      TripAvailability.full => (scheme.errorContainer, scheme.onErrorContainer),
+    final statusColors = StatusColors.of(context);
+    final badge = switch (availability) {
+      TripAvailability.departed => statusColors.departed,
+      TripAvailability.full => statusColors.full,
       TripAvailability.available when trip.remainingSeats <= lowSeatThreshold =>
-        (scheme.tertiaryContainer, scheme.onTertiaryContainer),
-      TripAvailability.available => (
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
-      ),
+        statusColors.fewLeft,
+      TripAvailability.available => statusColors.available,
     };
-    final mutedText = bookable ? scheme.onSurface : scheme.onSurfaceVariant;
+    final (badgeBackground, badgeForeground) = (
+      badge.background,
+      badge.foreground,
+    );
+    final mutedText = bookable ? scheme.primary : scheme.onSurfaceVariant;
 
     final Widget timeColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,7 +92,7 @@ class TripTile extends StatelessWidget {
         DecoratedBox(
           decoration: BoxDecoration(
             color: badgeBackground,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

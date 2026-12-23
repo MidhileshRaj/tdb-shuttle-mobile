@@ -9,6 +9,7 @@ import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/failure_message.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/theme/app_palette.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/widgets/large_text.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/widgets/state_views.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/entities/booking.dart';
@@ -533,45 +534,55 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final status = StatusColors.of(context);
     final l10n = context.l10n;
-    final (label, background, foreground) = switch (booking) {
+    final (label, colors, icon) = switch (booking) {
       _ when cancelling => (
         l10n.statusCancelling,
-        scheme.surfaceContainerHighest,
-        scheme.onSurfaceVariant,
+        status.fewLeft,
+        Icons.hourglass_top_rounded,
       ),
       Booking(isCancelled: true) => (
         l10n.statusCancelled,
-        scheme.errorContainer,
-        scheme.onErrorContainer,
+        status.full,
+        Icons.cancel_outlined,
       ),
       _ when departed => (
         l10n.statusDeparted,
-        scheme.surfaceContainerHighest,
-        scheme.onSurfaceVariant,
+        status.departed,
+        Icons.history_rounded,
       ),
       _ => (
         l10n.statusConfirmed,
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
+        status.available,
+        Icons.check_circle_outline_rounded,
       ),
     };
     return Semantics(
       label: l10n.statusSemantics(label),
       excludeSemantics: true,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(8),
+        decoration: ShapeDecoration(
+          color: colors.background,
+          shape: const StadiumBorder(),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelMedium?.copyWith(color: foreground),
+          padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: colors.foreground),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: colors.foreground,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
