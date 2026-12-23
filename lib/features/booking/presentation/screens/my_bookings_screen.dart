@@ -24,6 +24,7 @@ class MyBookingsScreen extends StatefulWidget {
 
   static const Key phoneFieldKey = ValueKey('my-bookings-phone');
   static const Key lookupKey = ValueKey('my-bookings-lookup');
+  static const Key summaryKey = ValueKey('my-bookings-summary');
   static const Key confirmCancelKey = ValueKey('my-bookings-confirm-cancel');
   static const Key keepBookingKey = ValueKey('my-bookings-keep');
 
@@ -191,10 +192,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       case MyBookingsStatus.success when state.bookings.isEmpty:
         return [
           fill(
-            MessageView(
-              icon: Icons.event_busy_outlined,
-              title: l10n.noBookingsTitle(state.phone?.formatted ?? ''),
-              message: l10n.noBookingsMessage,
+            // Read out as soon as the lookup answers.
+            Semantics(
+              liveRegion: true,
+              container: true,
+              child: MessageView(
+                icon: Icons.event_busy_outlined,
+                title: l10n.noBookingsTitle(state.phone?.formatted ?? ''),
+                message: l10n.noBookingsMessage,
+              ),
             ),
           ),
         ];
@@ -210,6 +216,24 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             if (b.hasDepartedAt(now)) b,
         ];
         return [
+          // Read out as soon as the lookup answers, so a screen reader
+          // user knows the list below has changed.
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            sliver: SliverToBoxAdapter(
+              child: Semantics(
+                key: MyBookingsScreen.summaryKey,
+                liveRegion: true,
+                container: true,
+                child: Text(
+                  l10n.bookingsFound(state.bookings.length),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ),
           if (upcoming.isNotEmpty)
             ..._section(l10n.upcoming, upcoming, state, now),
           if (past.isNotEmpty) ..._section(l10n.past, past, state, now),
@@ -304,7 +328,10 @@ class _PhoneLookup extends StatelessWidget {
               key: MyBookingsScreen.lookupKey,
               style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: busy ? null : onSubmit,
-              child: Text(l10n.showBookings),
+              child: Text(
+                l10n.showBookings,
+                semanticsLabel: l10n.showBookingsSemantics,
+              ),
             ),
           ),
         ],
@@ -433,9 +460,14 @@ class _BookingCard extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.close_rounded),
-                  label: Text(
-                    cancelling ? l10n.cancelling : l10n.cancelBooking,
-                  ),
+                  label: cancelling
+                      ? Text(l10n.cancelling)
+                      : Text(
+                          l10n.cancelBooking,
+                          semanticsLabel: l10n.cancelBookingSemantics(
+                            booking.id.value,
+                          ),
+                        ),
                 ),
               ),
             ],

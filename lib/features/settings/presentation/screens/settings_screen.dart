@@ -230,7 +230,7 @@ class _SavedPhoneSettings extends StatelessWidget {
             trailing: TextButton(
               key: SettingsScreen.forgetPhoneKey,
               onPressed: () => _forget(context, saved),
-              child: Text(l10n.forget),
+              child: Text(l10n.forget, semanticsLabel: l10n.forgetSemantics),
             ),
           ),
         ],

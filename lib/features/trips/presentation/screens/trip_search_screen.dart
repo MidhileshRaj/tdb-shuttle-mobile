@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tbd_shuttle_mobile/app/routes.dart';
 import 'package:tbd_shuttle_mobile/core/domain/clock.dart';
+import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/bloc/load_state.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/widgets/state_views.dart';
@@ -40,6 +41,37 @@ class TripSearchScreen extends StatefulWidget {
 }
 
 class _TripSearchScreenState extends State<TripSearchScreen> {
+  /// The bus whose booking form was opened last, and the focus that goes
+  /// back to it when the form closes.
+  TripId? _openedTrip;
+  final _openedTripFocus = FocusNode(debugLabel: 'opened trip');
+
+  @override
+  void dispose() {
+    _openedTripFocus.dispose();
+    super.dispose();
+  }
+
+  /// Opens the booking form. When it closes, focus goes back to the bus that
+  /// was opened (as it would for any page a control opened), and then the
+  /// booking result, if any, is shown. In that order, screen readers read
+  /// the bus and then the result, instead of the focus change cutting the
+  /// result off.
+  Future<void> _openBooking(TripQuery query, TripId trip) async {
+    setState(() => _openedTrip = trip);
+    final result = await context.push<String>(AppRoutes.booking(query, trip));
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _openedTripFocus.requestFocus();
+      if (result != null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(result)));
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -155,7 +187,12 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
                     ),
                     _SectionHeader(l10n.sectionRoute),
                     const SliverToBoxAdapter(child: _RouteSection()),
-                    if (query != null) const _TripsSection(),
+                    if (query != null)
+                      _TripsSection(
+                        openedTrip: _openedTrip,
+                        openedTripFocus: _openedTripFocus,
+                        onOpen: _openBooking,
+                      ),
                   ],
                 ),
               ),
@@ -204,7 +241,15 @@ class _RouteSection extends StatelessWidget {
 
 /// Date strip, heading and departures for the current selection.
 class _TripsSection extends StatelessWidget {
-  const _TripsSection();
+  const _TripsSection({
+    required this.openedTrip,
+    required this.openedTripFocus,
+    required this.onOpen,
+  });
+
+  final TripId? openedTrip;
+  final FocusNode openedTripFocus;
+  final void Function(TripQuery query, TripId trip) onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -245,16 +290,29 @@ class _TripsSection extends StatelessWidget {
             format.dateLong(search.date),
           ),
         ),
-        _TripsSliver(query: query),
+        _TripsSliver(
+          query: query,
+          openedTrip: openedTrip,
+          openedTripFocus: openedTripFocus,
+          onOpen: onOpen,
+        ),
       ],
     );
   }
 }
 
 class _TripsSliver extends StatelessWidget {
-  const _TripsSliver({required this.query});
+  const _TripsSliver({
+    required this.query,
+    required this.openedTrip,
+    required this.openedTripFocus,
+    required this.onOpen,
+  });
 
   final TripQuery query;
+  final TripId? openedTrip;
+  final FocusNode openedTripFocus;
+  final void Function(TripQuery query, TripId trip) onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -289,7 +347,8 @@ class _TripsSliver extends StatelessWidget {
             return TripTile(
               trip: trip,
               now: now,
-              onTap: () => context.push(AppRoutes.booking(query, trip.id)),
+              focusNode: trip.id == openedTrip ? openedTripFocus : null,
+              onTap: () => onOpen(query, trip.id),
             );
           },
         ),

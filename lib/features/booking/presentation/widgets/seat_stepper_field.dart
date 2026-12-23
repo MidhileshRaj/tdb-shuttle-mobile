@@ -48,11 +48,18 @@ class SeatStepperField extends FormField<int> {
                    icon: const Icon(Icons.remove_rounded),
                  ),
                  Expanded(
-                   child: Text(
-                     '$value',
-                     key: valueKey,
-                     textAlign: TextAlign.center,
-                     style: theme.textTheme.headlineSmall,
+                   // Screen readers hear the new count after each tap.
+                   child: Semantics(
+                     container: true,
+                     liveRegion: true,
+                     label: l10n.seatsSelected(l10n.seats(value)),
+                     excludeSemantics: true,
+                     child: Text(
+                       '$value',
+                       key: valueKey,
+                       textAlign: TextAlign.center,
+                       style: theme.textTheme.headlineSmall,
+                     ),
                    ),
                  ),
                  IconButton.filledTonal(

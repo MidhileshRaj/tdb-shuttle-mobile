@@ -122,6 +122,8 @@ class _BookingFormState extends State<_BookingForm> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _nameFocus = FocusNode(debugLabel: 'name');
+  final _phoneFocus = FocusNode(debugLabel: 'phone');
   int _seats = 1;
   bool _attempted = false;
 
@@ -137,13 +139,24 @@ class _BookingFormState extends State<_BookingForm> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _nameFocus.dispose();
+    _phoneFocus.dispose();
     super.dispose();
   }
 
   void _submit() {
     setState(() => _attempted = true);
     FocusScope.of(context).unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      // Take the pilgrim (and the screen reader) to the first field to fix;
+      // its error is read with it.
+      if (PassengerName.validate(_name.text) != null) {
+        _nameFocus.requestFocus();
+      } else if (PhoneNumber.validate(_phone.text) != null) {
+        _phoneFocus.requestFocus();
+      }
+      return;
+    }
 
     context.read<BookingSubmitBloc>().add(
       BookingSubmitted(
@@ -169,20 +182,18 @@ class _BookingFormState extends State<_BookingForm> {
         context.read<SavedPhoneBloc>().add(SavedPhoneUsed(booking.phone));
         context.read<MyBookingsBloc>().add(MyBookingsBookingAdded(booking));
         final format = context.format;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              context.l10n.bookedMessage(
-                format.seats(booking.seats),
-                format.time(booking.departure),
-                booking.id.value,
-              ),
-            ),
-          ),
+        final message = context.l10n.bookedMessage(
+          format.seats(booking.seats),
+          format.time(booking.departure),
+          booking.id.value,
         );
         if (context.canPop()) {
-          context.pop();
+          // The bus list shows the result once it has focused the bus.
+          context.pop(message);
         } else {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(message)));
           context.go(AppRoutes.home);
         }
       case BookingSubmitState(
@@ -270,6 +281,7 @@ class _BookingFormState extends State<_BookingForm> {
                 TextFormField(
                   key: BookingFormKeys.name,
                   controller: _name,
+                  focusNode: _nameFocus,
                   enabled: !submitting,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
@@ -289,6 +301,7 @@ class _BookingFormState extends State<_BookingForm> {
                 TextFormField(
                   key: BookingFormKeys.phone,
                   controller: _phone,
+                  focusNode: _phoneFocus,
                   enabled: !submitting,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.done,
