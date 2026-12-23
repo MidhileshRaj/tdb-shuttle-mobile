@@ -7,9 +7,10 @@ import 'package:tbd_shuttle_mobile/core/domain/clock.dart';
 import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/theme/app_theme.dart';
 import 'package:tbd_shuttle_mobile/features/booking/booking_dependencies.dart';
-import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_cubit.dart';
-import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trip_search_cubit.dart';
+import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trip_search_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trips_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/trips/presentation/trip_search_messages.dart';
 import 'package:tbd_shuttle_mobile/features/trips/trips_dependencies.dart';
 
 /// Root widget: exposes feature modules and app-wide blocs to the tree.
@@ -24,6 +25,7 @@ class TdbShuttleApp extends StatefulWidget {
 
 class _TdbShuttleAppState extends State<TdbShuttleApp> {
   late final GoRouter _router = createRouter();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void dispose() {
@@ -40,16 +42,21 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
         RepositoryProvider<TripsModule>.value(value: deps.trips),
         RepositoryProvider<BookingModule>.value(value: deps.booking),
       ],
-      // App-wide blocs: the trip list is shared by the search screen and
-      // the booking screen pushed on top of it.
+      // App-wide blocs: the selection and trip list are shared by the search
+      // screen and the booking screen pushed on top of it, and a deep link
+      // may change them at any time.
       child: MultiBlocProvider(
         providers: [
           BlocProvider(
-            create: (_) => RoutesCubit(deps.trips.getRoutes)..load(),
+            create: (_) =>
+                RoutesBloc(deps.trips.getRoutes)..add(const RoutesRequested()),
           ),
           BlocProvider(
-            create: (_) =>
-                TripSearchCubit(today: ServiceDate.ofInstant(deps.clock())),
+            create: (_) => TripSearchBloc(
+              today: ServiceDate.ofInstant(deps.clock()),
+              initial: deps.restoredSelection,
+              saveSelection: deps.trips.saveSelection,
+            ),
           ),
           BlocProvider(create: (_) => TripsBloc(deps.trips.getTrips)),
         ],
@@ -59,6 +66,25 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           routerConfig: _router,
+          scaffoldMessengerKey: _messengerKey,
+          // Notices (e.g. "that date has passed") are shown here, above the
+          // routes, so they survive the page swap after a deep link.
+          builder: (context, child) =>
+              BlocListener<TripSearchBloc, TripSearchState>(
+                listenWhen: (previous, current) =>
+                    current.noticeSeq != previous.noticeSeq &&
+                    current.notice != null,
+                listener: (context, state) {
+                  _messengerKey.currentState
+                    ?..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(TripSearchMessages.notice(state.notice!)),
+                      ),
+                    );
+                },
+                child: child ?? const SizedBox.shrink(),
+              ),
         ),
       ),
     );

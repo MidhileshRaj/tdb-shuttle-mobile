@@ -4,42 +4,43 @@ import 'package:tbd_shuttle_mobile/api/mock_shuttle_api.dart';
 import 'package:tbd_shuttle_mobile/core/domain/failures.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/bloc/load_state.dart';
 import 'package:tbd_shuttle_mobile/features/trips/domain/entities/shuttle_route.dart';
-import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_cubit.dart';
+import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/trips/trips_dependencies.dart';
 
-final _now = DateTime.utc(2026, 12, 23, 6, 30);
+import '../../../helpers/test_app.dart';
 
 void main() {
   late MockShuttleApi api;
 
-  setUp(() => api = MockShuttleApi.reliable(clock: () => _now));
+  setUp(() => api = reliableApi());
 
-  RoutesCubit build() => RoutesCubit(TripsModule(api).getRoutes);
+  RoutesBloc build() =>
+      RoutesBloc(TripsModule(api, clock: testClock).getRoutes);
 
-  blocTest<RoutesCubit, RoutesState>(
-    'emits loading then the routes',
+  blocTest<RoutesBloc, RoutesState>(
+    'RoutesRequested emits loading, then the routes',
     build: build,
-    act: (cubit) => cubit.load(),
+    act: (bloc) => bloc.add(const RoutesRequested()),
     expect: () => [
       const LoadInProgress<List<ShuttleRoute>>(),
-      isA<LoadSuccess<dynamic>>().having(
-        (s) => (s.data as List).length,
+      isA<LoadSuccess<List<ShuttleRoute>>>().having(
+        (s) => s.data.length,
         'route count',
         greaterThanOrEqualTo(3),
       ),
     ],
   );
 
-  blocTest<RoutesCubit, RoutesState>(
-    'emits a domain failure when the network fails',
+  blocTest<RoutesBloc, RoutesState>(
+    'a network failure is exposed as a domain failure',
     build: () {
       api.failureRate = 1;
       return build();
     },
-    act: (cubit) => cubit.load(),
+    act: (bloc) => bloc.add(const RoutesRequested()),
     expect: () => [
       const LoadInProgress<List<ShuttleRoute>>(),
-      isA<LoadFailure<dynamic>>().having(
+      isA<LoadFailure<List<ShuttleRoute>>>().having(
         (s) => s.error,
         'error',
         isA<NetworkFailure>(),
@@ -47,16 +48,19 @@ void main() {
     ],
   );
 
-  blocTest<RoutesCubit, RoutesState>(
+  blocTest<RoutesBloc, RoutesState>(
     'a failed refresh keeps the routes already shown',
     build: build,
-    act: (cubit) async {
-      await cubit.load();
+    act: (bloc) async {
+      bloc.add(const RoutesRequested());
+      await bloc.stream.firstWhere((s) => s is LoadSuccess);
       api.failureRate = 1;
-      await cubit.load();
+      bloc.add(const RoutesRequested());
     },
+    wait: const Duration(milliseconds: 50),
     skip: 2,
     expect: () => <RoutesState>[],
-    verify: (cubit) => expect(cubit.state, isA<LoadSuccess<dynamic>>()),
+    verify: (bloc) =>
+        expect(bloc.state, isA<LoadSuccess<List<ShuttleRoute>>>()),
   );
 }
