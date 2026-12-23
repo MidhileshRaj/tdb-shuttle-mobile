@@ -163,9 +163,7 @@ void main() {
     expect(find.text(SettingsScreen.systemSettingsFailed), findsOneWidget);
   });
 
-  testWidgets('About shows the version and opens the licences', (
-    tester,
-  ) async {
+  testWidgets('About shows the version and opens the licences', (tester) async {
     await openSettings(tester);
     expect(find.text('1.0.0 (build 1)'), findsOneWidget);
     expect(find.textContaining('IST'), findsOneWidget);

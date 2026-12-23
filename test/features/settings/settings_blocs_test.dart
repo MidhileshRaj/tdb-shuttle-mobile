@@ -30,9 +30,8 @@ void main() {
 
     blocTest<SettingsBloc, SettingsState>(
       'starting loads the app version',
-      build: () => SettingsBloc(
-        SettingsModule(store: store, appInfoSource: _AppInfo()),
-      ),
+      build: () =>
+          SettingsBloc(SettingsModule(store: store, appInfoSource: _AppInfo())),
       act: (bloc) => bloc.add(const SettingsStarted()),
       expect: () => [
         const SettingsState(
