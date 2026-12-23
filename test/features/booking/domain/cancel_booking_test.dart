@@ -5,6 +5,7 @@ import 'package:tbd_shuttle_mobile/features/booking/domain/entities/booking.dart
 import 'package:tbd_shuttle_mobile/features/booking/domain/entities/booking_request.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/repositories/booking_repository.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/usecases/cancel_booking.dart';
+import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/idempotency_key.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/passenger_name.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/phone_number.dart';
 
@@ -21,7 +22,7 @@ class _RecordingRepository implements BookingRepository {
   }
 
   @override
-  Future<Booking> createBooking(BookingRequest request) =>
+  Future<Booking> createBooking(BookingRequest request, IdempotencyKey key) =>
       throw UnimplementedError();
 
   @override

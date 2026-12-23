@@ -1,3 +1,4 @@
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tbd_shuttle_mobile/core/domain/failures.dart';
@@ -50,11 +51,18 @@ final class BookingSubmitState extends Equatable {
 
 // ------------------------------------------------------------------ bloc ---
 
-/// One booking attempt from the booking form. On failure the form keeps its
+/// Booking attempts from the booking form. On failure the form keeps its
 /// values (they live in the form, not here) and the user can try again.
+///
+/// Two layers keep a booking from being made twice:
+/// - `droppable()`: while one submission is in flight, further
+///   [BookingSubmitted] events (double taps, the keyboard's done key) are
+///   dropped, not queued;
+/// - [CreateBooking] re-sends the same idempotency key after an unanswered
+///   attempt, so a retry can't book again on the server.
 class BookingSubmitBloc extends Bloc<BookingSubmitEvent, BookingSubmitState> {
   BookingSubmitBloc(this._createBooking) : super(const BookingSubmitState()) {
-    on<BookingSubmitted>(_onSubmitted);
+    on<BookingSubmitted>(_onSubmitted, transformer: droppable());
   }
 
   final CreateBooking _createBooking;
@@ -63,8 +71,6 @@ class BookingSubmitBloc extends Bloc<BookingSubmitEvent, BookingSubmitState> {
     BookingSubmitted event,
     Emitter<BookingSubmitState> emit,
   ) async {
-    // A request is already in flight: ignore repeated taps.
-    if (state.isSubmitting) return;
     emit(const BookingSubmitState(status: BookingSubmitStatus.submitting));
     try {
       final booking = await _createBooking(event.request);

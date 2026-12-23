@@ -41,6 +41,10 @@ class BookingScreen extends StatefulWidget {
   final TripQuery query;
   final TripId tripId;
 
+  /// Shown when back is pressed while a booking is being confirmed.
+  static const waitMessage =
+      'Confirming your booking. Please wait a moment before going back.';
+
   @override
   State<BookingScreen> createState() => _BookingScreenState();
 }
@@ -84,9 +88,25 @@ class _BookingScreenState extends State<BookingScreen> {
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Book seats')),
-      body: SafeArea(child: body),
+    // Leaving mid-request would hide its outcome from the pilgrim, who might
+    // then book again. Back (system or app bar) waits until it's answered.
+    final submitting = context.select(
+      (BookingSubmitBloc bloc) => bloc.state.isSubmitting,
+    );
+    return PopScope(
+      canPop: !submitting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text(BookingScreen.waitMessage)),
+          );
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Book seats')),
+        body: SafeArea(child: body),
+      ),
     );
   }
 }
@@ -167,6 +187,18 @@ class _BookingFormState extends State<_BookingForm> {
         break;
     }
   }
+
+  /// What happened, and whether booking again is safe.
+  static String _errorText(Failure error) => switch (error) {
+    // The server answered: it already holds this booking, so say where it is.
+    BookingAlreadyPlacedFailure() => failureMessage(error),
+    // No answer: the booking may have gone through. Retrying re-sends the
+    // same request id, so it can't book twice.
+    _ when error.outcomeUnknown =>
+      '${failureMessage(error)} Your details are kept, and trying again '
+          "won't book you twice.",
+    _ => '${failureMessage(error)} Your details are kept.',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -280,7 +312,7 @@ class _BookingFormState extends State<_BookingForm> {
                   _Notice(
                     key: BookingFormKeys.error,
                     icon: Icons.error_outline_rounded,
-                    text: '${failureMessage(error)} Your details are kept.',
+                    text: _errorText(error),
                     isError: true,
                   ),
                 ],

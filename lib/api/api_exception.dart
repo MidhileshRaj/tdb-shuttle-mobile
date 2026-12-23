@@ -8,6 +8,10 @@ enum ApiErrorCode {
   tripDeparted,
   insufficientSeats,
   alreadyCancelled,
+
+  /// The idempotency key was already used for a different request (HTTP 409
+  /// / 422 in real APIs). `details` names the booking it created.
+  idempotencyConflict,
 }
 
 class ApiException implements Exception {

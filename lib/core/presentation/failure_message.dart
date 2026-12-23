@@ -14,5 +14,9 @@ String failureMessage(Object error) => switch (error) {
         ? 'This bus is now full.'
         : 'Only $remainingSeats seats are left on this bus.',
   BookingAlreadyCancelledFailure() => 'This booking was already cancelled.',
+  BookingAlreadyPlacedFailure(:final bookingId, :final seats) =>
+    'Your earlier request for $seats ${seats == 1 ? 'seat' : 'seats'} '
+        'had already gone through (booking ID $bookingId), so nothing was '
+        'booked twice.',
   UnexpectedFailure() || _ => 'Something went wrong. Please try again.',
 };

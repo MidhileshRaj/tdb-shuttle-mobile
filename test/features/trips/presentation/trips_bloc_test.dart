@@ -58,6 +58,7 @@ void main() {
       // The server has already accepted the booking.
       await api.createBooking(
         BookingRequestDto(
+          idempotencyKey: 'trips-bloc-test',
           tripId: SeedTrips.tenLeft.value,
           passengerName: 'Ravi Kumar',
           phone: '9123456789',

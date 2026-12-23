@@ -59,6 +59,7 @@ void main() {
       BookingModule(
         MockShuttleApi(
           failureRate: 0,
+          responseLossRate: 0,
           minLatency: const Duration(milliseconds: 50),
           maxLatency: const Duration(milliseconds: 50),
           clock: testClock,

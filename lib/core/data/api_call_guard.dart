@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:tbd_shuttle_mobile/api/api_exception.dart';
 import 'package:tbd_shuttle_mobile/core/domain/failures.dart';
+import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 
 /// Runs a backend call and guarantees that only domain [Failure]s escape.
 ///
@@ -44,4 +45,13 @@ Failure mapApiException(ApiException e) => switch (e.code) {
     },
   ),
   ApiErrorCode.alreadyCancelled => BookingAlreadyCancelledFailure(e.message),
+  ApiErrorCode.idempotencyConflict => switch ((
+    e.details['bookingId'],
+    e.details['seats'],
+  )) {
+    (final String id, final int seats) when id.trim().isNotEmpty =>
+      BookingAlreadyPlacedFailure(bookingId: BookingId(id), seats: seats),
+    // Only a server bug would omit the details; don't invent a booking id.
+    _ =>UnexpectedFailure('Malformed idempotency conflict: ${e.message}'),
+  },
 };
