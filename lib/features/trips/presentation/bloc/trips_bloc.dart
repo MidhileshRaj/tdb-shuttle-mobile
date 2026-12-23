@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tbd_shuttle_mobile/core/domain/failures.dart';
@@ -86,8 +87,10 @@ final class TripsState extends Equatable {
 
 class TripsBloc extends Bloc<TripsEvent, TripsState> {
   TripsBloc(this._getTrips) : super(const TripsState()) {
-    on<TripsRequested>(_onRequested);
-    on<TripsRefreshRequested>(_onRefreshRequested);
+    // restartable: a new selection cancels the load for the previous one, so
+    // a slow response for a selection the pilgrim has left is never emitted.
+    on<TripsRequested>(_onRequested, transformer: restartable());
+    on<TripsRefreshRequested>(_onRefreshRequested, transformer: restartable());
     on<TripSeatsBooked>(_onSeatsBooked);
   }
 
@@ -100,6 +103,9 @@ class TripsBloc extends Bloc<TripsEvent, TripsState> {
     emit(TripsState(query: event.query, status: TripsStatus.loading));
     try {
       final trips = await _getTrips(event.query.routeId, event.query.date);
+      // Second guard, independent of the transformer: only the selection
+      // currently shown may receive results.
+      if (state.query != event.query) return;
       emit(
         TripsState(
           query: event.query,
@@ -108,6 +114,7 @@ class TripsBloc extends Bloc<TripsEvent, TripsState> {
         ),
       );
     } on Failure catch (failure) {
+      if (state.query != event.query) return;
       emit(
         TripsState(
           query: event.query,

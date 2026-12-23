@@ -17,7 +17,7 @@ void main() {
 
   setUp(() => api = reliableApi());
 
-  TripsBloc build() => TripsBloc(TripsModule(api).getTrips);
+  TripsBloc build() => TripsBloc(TripsModule(api, clock: testClock).getTrips);
 
   int remaining(TripsBloc bloc, TripId id) =>
       bloc.state.trips.firstWhere((t) => t.id == id).remainingSeats;

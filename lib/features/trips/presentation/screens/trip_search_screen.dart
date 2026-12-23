@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tbd_shuttle_mobile/app/routes.dart';
@@ -9,19 +10,30 @@ import 'package:tbd_shuttle_mobile/core/presentation/bloc/load_state.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/formatters.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/widgets/state_views.dart';
 import 'package:tbd_shuttle_mobile/features/trips/domain/entities/shuttle_route.dart';
-import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_cubit.dart';
+import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trip_query.dart';
-import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trip_search_cubit.dart';
+import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trip_search_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trips_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/trips/presentation/trip_link.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/widgets/choice_strip.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/widgets/trip_tile.dart';
 
 /// Pick a route and a date, see that day's departures, tap one to book.
+///
+/// Data flow (all through bloc events):
+/// - `RoutesBloc` loads routes, which are fed into `TripSearchBloc` as
+///   `TripSearchRoutesLoaded`;
+/// - taps, deep links and system back become `TripSearchBloc` events;
+/// - every new selection becomes a `TripsRequested` event for `TripsBloc`.
 class TripSearchScreen extends StatefulWidget {
-  const TripSearchScreen({super.key});
+  const TripSearchScreen({super.key, this.link});
+
+  /// Selection carried by the URL that opened this screen, if any.
+  final TripLink? link;
 
   static Key routeChipKey(ShuttleRoute route) =>
       ValueKey('route-${route.id.value}');
+  static const Key shareButtonKey = ValueKey('share-selection');
 
   @override
   State<TripSearchScreen> createState() => _TripSearchScreenState();
@@ -31,93 +43,125 @@ class _TripSearchScreenState extends State<TripSearchScreen> {
   @override
   void initState() {
     super.initState();
-    _syncTrips();
+    _openLink(widget.link);
+    _feedRoutes(context.read<RoutesBloc>().state);
+    _requestTrips(context.read<TripSearchBloc>().state);
   }
 
-  /// Keeps the trip list in step with the selection: defaults the route to
-  /// the first one once routes are known, then requests trips whenever the
-  /// (route, date) pair differs from what the trips bloc holds.
-  void _syncTrips() {
-    final routes = context.read<RoutesCubit>().state.dataOrNull;
-    if (routes == null || routes.isEmpty) return;
+  @override
+  void didUpdateWidget(TripSearchScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.link != oldWidget.link) _openLink(widget.link);
+  }
 
-    final search = context.read<TripSearchCubit>();
-    final selected = search.state.routeId;
-    if (selected == null || !routes.any((r) => r.id == selected)) {
-      search.selectRoute(routes.first.id);
-    }
+  void _openLink(TripLink? link) {
+    if (link == null) return;
+    context.read<TripSearchBloc>().add(
+      TripSearchLinkOpened(route: link.route, date: link.date),
+    );
+    // Drop the query from the URL once applied, so the same link opened again
+    // later is a new navigation and is applied again.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.go(AppRoutes.home);
+    });
+  }
 
-    final query = TripQuery(search.state.routeId!, search.state.date);
+  void _feedRoutes(RoutesState state) {
+    final routes = state.dataOrNull;
+    if (routes == null) return;
+    context.read<TripSearchBloc>().add(
+      TripSearchRoutesLoaded([for (final r in routes) r.id]),
+    );
+  }
+
+  void _requestTrips(TripSearchState search) {
+    final query = search.query;
+    // Wait for routes so a stale restored or linked route is corrected first.
+    if (query == null || search.availableRoutes.isEmpty) return;
     final trips = context.read<TripsBloc>();
     if (trips.state.query != query) trips.add(TripsRequested(query));
   }
 
   Future<void> _refresh() async {
-    final routes = context.read<RoutesCubit>();
+    final routes = context.read<RoutesBloc>();
     final trips = context.read<TripsBloc>();
-    if (routes.state is! LoadSuccess) {
-      await routes.load();
-      return;
-    }
     final done = Completer<void>();
-    trips.add(TripsRefreshRequested(completer: done));
+    if (routes.state is! LoadSuccess) {
+      routes.add(RoutesRequested(completer: done));
+    } else {
+      trips.add(TripsRefreshRequested(completer: done));
+    }
     await done.future;
+  }
+
+  Future<void> _copyShareLink(TripQuery query) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(
+      ClipboardData(text: AppRoutes.shareLink(query).toString()),
+    );
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Link copied. Paste it into WhatsApp.')),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocListener(
       listeners: [
-        BlocListener<RoutesCubit, RoutesState>(
-          listener: (context, _) => _syncTrips(),
+        BlocListener<RoutesBloc, RoutesState>(
+          listener: (context, state) => _feedRoutes(state),
         ),
-        BlocListener<TripSearchCubit, TripSearch>(
-          listener: (context, _) => _syncTrips(),
+        BlocListener<TripSearchBloc, TripSearchState>(
+          listenWhen: (previous, current) =>
+              previous.query != current.query ||
+              previous.availableRoutes != current.availableRoutes,
+          listener: (context, state) => _requestTrips(state),
         ),
       ],
-      child: Scaffold(
-        body: RefreshIndicator(
-          onRefresh: _refresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              const SliverAppBar.medium(title: Text('Find a shuttle')),
-              const _SectionHeader('Route'),
-              const SliverToBoxAdapter(child: _RouteSection()),
-              BlocBuilder<RoutesCubit, RoutesState>(
-                builder: (context, routesState) {
-                  final routes = routesState.dataOrNull;
-                  if (routes == null || routes.isEmpty) {
-                    return const SliverToBoxAdapter(child: SizedBox.shrink());
-                  }
-                  return BlocBuilder<TripSearchCubit, TripSearch>(
-                    builder: (context, search) {
-                      final route =
-                          routes
-                              .where((r) => r.id == search.routeId)
-                              .firstOrNull ??
-                          routes.first;
-                      return SliverMainAxisGroup(
-                        slivers: [
-                          const _SectionHeader('Date'),
-                          const SliverToBoxAdapter(child: _DateSection()),
-                          _SectionHeader(
-                            'Departures',
-                            subtitle:
-                                '${route.origin} → ${route.destination} · '
-                                '${AppFormat.dateLong(search.date)} · '
-                                'times in IST',
+      child: BlocBuilder<TripSearchBloc, TripSearchState>(
+        buildWhen: (previous, current) =>
+            previous.canGoBack != current.canGoBack ||
+            previous.query != current.query,
+        builder: (context, search) {
+          final query = search.query;
+          // System back steps back through earlier selections first; with
+          // none left, back leaves the app as usual.
+          return PopScope(
+            canPop: !search.canGoBack,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) {
+                context.read<TripSearchBloc>().add(
+                  const TripSearchBackPressed(),
+                );
+              }
+            },
+            child: Scaffold(
+              body: RefreshIndicator(
+                onRefresh: _refresh,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverAppBar.medium(
+                      title: const Text('Find a shuttle'),
+                      actions: [
+                        if (query != null)
+                          IconButton(
+                            key: TripSearchScreen.shareButtonKey,
+                            tooltip: 'Copy link to these buses',
+                            icon: const Icon(Icons.share_outlined),
+                            onPressed: () => _copyShareLink(query),
                           ),
-                          _TripsSliver(query: TripQuery(route.id, search.date)),
-                        ],
-                      );
-                    },
-                  );
-                },
+                      ],
+                    ),
+                    const _SectionHeader('Route'),
+                    const SliverToBoxAdapter(child: _RouteSection()),
+                    if (query != null) const _TripsSection(),
+                  ],
+                ),
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -128,9 +172,9 @@ class _RouteSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final routesState = context.watch<RoutesCubit>().state;
-    final selectedId = context.select<TripSearchCubit, Object?>(
-      (c) => c.state.routeId,
+    final routesState = context.watch<RoutesBloc>().state;
+    final selectedId = context.select<TripSearchBloc, Object?>(
+      (b) => b.state.routeId,
     );
     return switch (routesState) {
       LoadSuccess(:final data) when data.isEmpty => const Padding(
@@ -143,11 +187,12 @@ class _RouteSection extends StatelessWidget {
         keyOf: TripSearchScreen.routeChipKey,
         labelOf: (r) => '${r.origin} → ${r.destination}',
         semanticsLabelOf: (r) => 'Route ${r.origin} to ${r.destination}',
-        onSelected: (r) => context.read<TripSearchCubit>().selectRoute(r.id),
+        onSelected: (r) =>
+            context.read<TripSearchBloc>().add(TripSearchRouteSelected(r.id)),
       ),
       LoadFailure(:final error) => ErrorView(
         error: error,
-        onRetry: () => context.read<RoutesCubit>().load(),
+        onRetry: () => context.read<RoutesBloc>().add(const RoutesRequested()),
       ),
       LoadInitial() ||
       LoadInProgress() => const LoadingView(label: 'Loading routes'),
@@ -155,19 +200,48 @@ class _RouteSection extends StatelessWidget {
   }
 }
 
-class _DateSection extends StatelessWidget {
-  const _DateSection();
+/// Date strip, heading and departures for the current selection.
+class _TripsSection extends StatelessWidget {
+  const _TripsSection();
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.watch<TripSearchCubit>();
-    return ChoiceStrip(
-      items: cubit.selectableDates,
-      selected: cubit.state.date,
-      keyOf: (d) => ValueKey('date-${d.toIso8601()}'),
-      labelOf: (d) => AppFormat.dayLabel(d, cubit.today),
-      semanticsLabelOf: AppFormat.dateLong,
-      onSelected: cubit.selectDate,
+    final routes = context.select<RoutesBloc, List<ShuttleRoute>?>(
+      (b) => b.state.dataOrNull,
+    );
+    final search = context.watch<TripSearchBloc>().state;
+    final query = search.query;
+    if (routes == null || routes.isEmpty || query == null) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+    final route = routes.where((r) => r.id == query.routeId).firstOrNull;
+    if (route == null) {
+      // The selection is being corrected to a running route.
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+
+    return SliverMainAxisGroup(
+      slivers: [
+        const _SectionHeader('Date'),
+        SliverToBoxAdapter(
+          child: ChoiceStrip(
+            items: search.selectableDates,
+            selected: search.date,
+            keyOf: (d) => ValueKey('date-${d.toIso8601()}'),
+            labelOf: (d) => AppFormat.dayLabel(d, search.today),
+            semanticsLabelOf: AppFormat.dateLong,
+            onSelected: (d) =>
+                context.read<TripSearchBloc>().add(TripSearchDateSelected(d)),
+          ),
+        ),
+        _SectionHeader(
+          'Departures',
+          subtitle:
+              '${route.origin} → ${route.destination} · '
+              '${AppFormat.dateLong(search.date)} · times in IST',
+        ),
+        _TripsSliver(query: query),
+      ],
     );
   }
 }
@@ -185,8 +259,8 @@ class _TripsSliver extends StatelessWidget {
     Widget fill(Widget child) =>
         SliverFillRemaining(hasScrollBody: false, child: child);
 
-    // The bloc may still hold the previous selection for a frame after the
-    // pilgrim changes it: show loading rather than the old trips.
+    // Only ever render trips for the selection on screen. Until the trips
+    // bloc catches up with a new selection, show loading, never old trips.
     if (state.query != query) {
       return fill(const LoadingView(label: 'Loading departures'));
     }

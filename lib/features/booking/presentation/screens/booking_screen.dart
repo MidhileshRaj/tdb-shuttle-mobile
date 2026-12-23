@@ -18,7 +18,7 @@ import 'package:tbd_shuttle_mobile/features/booking/presentation/booking_validat
 import 'package:tbd_shuttle_mobile/features/booking/presentation/widgets/seat_stepper_field.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/widgets/trip_summary_card.dart';
 import 'package:tbd_shuttle_mobile/features/trips/domain/entities/trip.dart';
-import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_cubit.dart';
+import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trip_query.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trips_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/widgets/trip_tile.dart';
@@ -180,7 +180,7 @@ class _BookingFormState extends State<_BookingForm> {
       perBookingLimit: SeatCount.maxPerBooking,
     );
     final route = context
-        .watch<RoutesCubit>()
+        .watch<RoutesBloc>()
         .state
         .dataOrNull
         ?.where((r) => r.id == trip.routeId)
