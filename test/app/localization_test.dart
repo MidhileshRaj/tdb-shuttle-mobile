@@ -1,9 +1,15 @@
 // English and Malayalam: labels, buttons and dates follow the language.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tbd_shuttle_mobile/app/app_dependencies.dart';
 import 'package:tbd_shuttle_mobile/app/router.dart';
 import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/formatters.dart';
+import 'package:tbd_shuttle_mobile/features/settings/data/shared_prefs_settings_store.dart';
+import 'package:tbd_shuttle_mobile/features/settings/domain/entities/language_preference.dart';
+import 'package:tbd_shuttle_mobile/features/settings/domain/entities/theme_preference.dart';
+import 'package:tbd_shuttle_mobile/features/settings/presentation/screens/settings_screen.dart';
+import 'package:tbd_shuttle_mobile/features/trips/data/stores/shared_prefs_trip_selection_store.dart';
 
 import '../helpers/test_app.dart';
 
@@ -59,6 +65,75 @@ void main() {
 
     expect(find.text(en.tabFindBus), findsOneWidget);
     expect(find.text(en.today), findsOneWidget);
+  });
+
+  Future<void> pumpWithStore(
+    WidgetTester tester,
+    InMemorySettingsStore store,
+  ) async {
+    await pumpAppWith(
+      tester,
+      await AppDependencies.load(
+        api: reliableApi(),
+        selectionStore: InMemoryTripSelectionStore(),
+        settingsStore: store,
+        clock: testClock,
+      ),
+    );
+  }
+
+  testWidgets('choosing മലയാളം in Settings changes labels, buttons and '
+      'dates at once, and is remembered', (tester) async {
+    final store = InMemorySettingsStore();
+    await pumpWithStore(tester, store);
+    await openTab(tester, AppTabs.settings.key);
+    expect(find.text(en.settingsTitle), findsWidgets);
+
+    await tester.tap(
+      find.byKey(SettingsScreen.languageKey(LanguagePreference.malayalam)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(store.language, LanguagePreference.malayalam);
+    expect(find.text(ml.settingsTitle), findsWidgets);
+    expect(find.text(ml.tabFindBus), findsOneWidget);
+    expect(find.text(ml.themeDark), findsOneWidget);
+
+    await openTab(tester, AppTabs.find.key);
+    expect(find.text(ml.today), findsOneWidget);
+    expect(find.textContaining(AppFormat(ml).dateLong(today)), findsOneWidget);
+
+    // And back to English.
+    await openTab(tester, AppTabs.settings.key);
+    await tester.tap(
+      find.byKey(SettingsScreen.languageKey(LanguagePreference.english)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(en.tabFindBus), findsOneWidget);
+    expect(store.language, LanguagePreference.english);
+  });
+
+  testWidgets('a saved language is used from the first frame', (tester) async {
+    await pumpWithStore(
+      tester,
+      InMemorySettingsStore(
+        ThemePreference.system,
+        LanguagePreference.malayalam,
+      ),
+    );
+    expect(find.text(ml.tabFindBus), findsOneWidget);
+    expect(find.text(ml.today), findsOneWidget);
+  });
+
+  testWidgets('English chosen in the app wins over a Malayalam phone', (
+    tester,
+  ) async {
+    usePhoneLanguage(tester, const Locale('ml'));
+    await pumpWithStore(
+      tester,
+      InMemorySettingsStore(ThemePreference.system, LanguagePreference.english),
+    );
+    expect(find.text(en.tabFindBus), findsOneWidget);
   });
 
   testWidgets('every tab is translated', (tester) async {

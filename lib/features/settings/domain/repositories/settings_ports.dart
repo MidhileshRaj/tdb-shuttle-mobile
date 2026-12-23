@@ -1,4 +1,5 @@
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/app_info.dart';
+import 'package:tbd_shuttle_mobile/features/settings/domain/entities/language_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/theme_preference.dart';
 
 /// On-device storage of app preferences. Implementations never throw:
@@ -7,6 +8,10 @@ abstract interface class SettingsStore {
   Future<ThemePreference> loadTheme();
 
   Future<void> saveTheme(ThemePreference value);
+
+  Future<LanguagePreference> loadLanguage();
+
+  Future<void> saveLanguage(LanguagePreference value);
 }
 
 /// Version information of the installed app.

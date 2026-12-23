@@ -9,6 +9,7 @@ import 'package:tbd_shuttle_mobile/features/booking/domain/entities/saved_phone.
 import 'package:tbd_shuttle_mobile/features/booking/domain/repositories/saved_phone_store.dart';
 import 'package:tbd_shuttle_mobile/features/settings/data/package_info_app_info_source.dart';
 import 'package:tbd_shuttle_mobile/features/settings/data/shared_prefs_settings_store.dart';
+import 'package:tbd_shuttle_mobile/features/settings/domain/entities/language_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/theme_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/repositories/settings_ports.dart';
 import 'package:tbd_shuttle_mobile/features/settings/settings_dependencies.dart';
@@ -28,6 +29,7 @@ final class AppDependencies {
     Clock clock = DateTime.now,
     TripSelection? restoredSelection,
     ThemePreference restoredTheme = ThemePreference.system,
+    LanguagePreference restoredLanguage = LanguagePreference.system,
     SavedPhone restoredPhone = SavedPhone.initial,
     SystemSettings? systemSettings,
   }) : this._(
@@ -40,11 +42,12 @@ final class AppDependencies {
            savedPhoneStore: InMemorySavedPhoneStore(restoredPhone),
          ),
          settings: SettingsModule(
-           store: InMemorySettingsStore(restoredTheme),
+           store: InMemorySettingsStore(restoredTheme, restoredLanguage),
            systemSettings: systemSettings,
          ),
          restoredSelection: restoredSelection,
          restoredTheme: restoredTheme,
+         restoredLanguage: restoredLanguage,
          restoredPhone: restoredPhone,
        );
 
@@ -56,6 +59,7 @@ final class AppDependencies {
     required this.settings,
     required this.restoredSelection,
     required this.restoredTheme,
+    required this.restoredLanguage,
     required this.restoredPhone,
   });
 
@@ -82,9 +86,10 @@ final class AppDependencies {
       appInfoSource: appInfoSource,
       systemSettings: systemSettings,
     );
-    final (selection, theme, phone) = await (
+    final (selection, theme, language, phone) = await (
       trips.restoreSelection(),
       settings.loadTheme(),
+      settings.loadLanguage(),
       booking.loadSavedPhone(),
     ).wait;
     return AppDependencies._(
@@ -95,6 +100,7 @@ final class AppDependencies {
       settings: settings,
       restoredSelection: selection,
       restoredTheme: theme,
+      restoredLanguage: language,
       restoredPhone: phone,
     );
   }
@@ -123,5 +129,6 @@ final class AppDependencies {
   /// The selection saved last time, already moved into the booking window.
   final TripSelection? restoredSelection;
   final ThemePreference restoredTheme;
+  final LanguagePreference restoredLanguage;
   final SavedPhone restoredPhone;
 }

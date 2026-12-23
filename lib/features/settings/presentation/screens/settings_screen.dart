@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/entities/saved_phone.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/saved_phone_bloc.dart';
+import 'package:tbd_shuttle_mobile/features/settings/domain/entities/language_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/domain/entities/theme_preference.dart';
 import 'package:tbd_shuttle_mobile/features/settings/presentation/bloc/settings_bloc.dart';
 
@@ -16,6 +17,9 @@ class SettingsScreen extends StatelessWidget {
   static const Key forgetPhoneKey = ValueKey('settings-forget-phone');
   static const Key systemSettingsKey = ValueKey('settings-open-system');
   static const Key licencesKey = ValueKey('settings-licences');
+
+  static Key languageKey(LanguagePreference language) =>
+      ValueKey('settings-language-${language.name}');
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +40,10 @@ class SettingsScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               sliver: SliverList.list(
                 children: [
+                  _Section(
+                    title: l10n.languageTitle,
+                    child: const _LanguageSelector(),
+                  ),
                   _Section(
                     title: l10n.sectionAppearance,
                     child: const _ThemeSelector(),
@@ -86,6 +94,57 @@ class _Section extends StatelessWidget {
             ),
           ),
           Card(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// English, Malayalam, or the phone's language. Each option is written in
+/// its own language, so it can be found whichever language is showing.
+class _LanguageSelector extends StatelessWidget {
+  const _LanguageSelector();
+
+  @override
+  Widget build(BuildContext context) {
+    final language = context.select((SettingsBloc b) => b.state.language);
+    final l10n = context.l10n;
+    final options = [
+      (LanguagePreference.system, l10n.languageSystem),
+      (LanguagePreference.english, l10n.languageEnglish),
+      (LanguagePreference.malayalam, l10n.languageMalayalam),
+    ];
+    return RadioGroup<LanguagePreference>(
+      groupValue: language,
+      onChanged: (value) {
+        if (value != null) {
+          context.read<SettingsBloc>().add(LanguagePreferenceChanged(value));
+        }
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text(
+              l10n.languageHelp,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          for (final (value, label) in options)
+            RadioListTile<LanguagePreference>(
+              key: SettingsScreen.languageKey(value),
+              value: value,
+              title: Text(
+                label,
+                // Each language name is spoken in its own language.
+                locale: switch (value) {
+                  LanguagePreference.english => const Locale('en'),
+                  LanguagePreference.malayalam => const Locale('ml'),
+                  LanguagePreference.system => null,
+                },
+              ),
+            ),
         ],
       ),
     );
