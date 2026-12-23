@@ -123,8 +123,11 @@ void main() {
     await pumpApp(tester, reliableApi());
     await _sendDeepLink(tester, _link);
     await tester.pumpAndSettle();
+    // The strip centred the linked date, so tomorrow may be off-screen.
+    await tester.ensureVisible(find.byKey(SeedTrips.tomorrowChip));
     await tester.tap(find.byKey(SeedTrips.tomorrowChip));
     await tester.pumpAndSettle();
+    _expectSelection(tester, 'CGN-PMB', '2026-12-24');
 
     await _sendDeepLink(tester, _link);
     await tester.pumpAndSettle();
@@ -207,6 +210,74 @@ void main() {
     await tester.pumpAndSettle();
     _expectSelection(tester, 'NLK-PMB', '2026-12-23');
     expect(tripTile(SeedTrips.departed), findsOneWidget);
+  });
+
+  testWidgets('system back after a deep link returns to the selection before it', (
+    tester,
+  ) async {
+    await pumpApp(tester, reliableApi());
+    await tester.tap(find.byKey(SeedTrips.tomorrowChip));
+    await tester.pumpAndSettle();
+    _expectSelection(tester, 'NLK-PMB', '2026-12-24');
+
+    await _sendDeepLink(tester, _link);
+    await tester.pumpAndSettle();
+    _expectSelection(tester, 'CGN-PMB', '2026-12-27');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    _expectSelection(tester, 'NLK-PMB', '2026-12-24');
+    expect(tripTile(SeedTrips.tenLeft), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    _expectSelection(tester, 'NLK-PMB', '2026-12-23');
+  });
+
+  testWidgets('system back after a deep link from the booking form returns to '
+      'the selection before it', (tester) async {
+    await pumpApp(tester, reliableApi());
+    await tester.tap(find.byKey(SeedTrips.tomorrowChip));
+    await tester.pumpAndSettle();
+    await tester.tap(tripTile(SeedTrips.tenLeft));
+    await tester.pumpAndSettle();
+    expect(find.text('Book seats'), findsOneWidget);
+
+    await _sendDeepLink(tester, _link);
+    await tester.pumpAndSettle();
+    expect(find.text('Book seats'), findsNothing);
+    _expectSelection(tester, 'CGN-PMB', '2026-12-27');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    _expectSelection(tester, 'NLK-PMB', '2026-12-24');
+  });
+
+  testWidgets('system back after a link that starts the app returns to the '
+      'restored selection', (tester) async {
+    tester.binding.platformDispatcher.defaultRouteNameTestValue = _link;
+    addTearDown(
+      tester.binding.platformDispatcher.clearDefaultRouteNameTestValue,
+    );
+    final store = InMemoryTripSelectionStore(
+      TripSelection(RouteId('ERM-PMB'), ServiceDate(2026, 12, 25)),
+    );
+
+    await tester.pumpWidget(
+      TdbShuttleApp(
+        dependencies: await AppDependencies.load(
+          api: reliableApi(),
+          selectionStore: store,
+          clock: testClock,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    _expectSelection(tester, 'CGN-PMB', '2026-12-27');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    _expectSelection(tester, 'ERM-PMB', '2026-12-25');
   });
 
   testWidgets('system back from the booking form returns to the same list', (
