@@ -19,9 +19,7 @@ final class SharedPrefsSavedPhoneStore implements SavedPhoneStore {
       final remember = _prefs.getBool(rememberKey) ?? true;
       if (!remember) return const SavedPhone(remember: false);
       final raw = _prefs.getString(phoneKey);
-      return SavedPhone(
-        phone: raw == null ? null : PhoneNumber.tryParse(raw),
-      );
+      return SavedPhone(phone: raw == null ? null : PhoneNumber.tryParse(raw));
     } on Object {
       return SavedPhone.initial;
     }

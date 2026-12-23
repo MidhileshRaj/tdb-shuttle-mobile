@@ -15,26 +15,19 @@ import 'package:tbd_shuttle_mobile/features/booking/domain/usecases/saved_phone_
 /// Built once per app session: [createBooking] remembers unanswered booking
 /// attempts, so it must outlive any single booking screen.
 final class BookingModule {
-  BookingModule(
-    ShuttleApi api,
-    Clock clock, {
-    SavedPhoneStore? savedPhoneStore,
-  }) : this.withRepository(
-         BookingRepositoryImpl(api),
-         clock,
-         savedPhoneStore: savedPhoneStore,
-       );
+  BookingModule(ShuttleApi api, Clock clock, {SavedPhoneStore? savedPhoneStore})
+    : this.withRepository(
+        BookingRepositoryImpl(api),
+        clock,
+        savedPhoneStore: savedPhoneStore,
+      );
 
   /// For tests that substitute the repository.
   BookingModule.withRepository(
     BookingRepository repository,
     Clock clock, {
     SavedPhoneStore? savedPhoneStore,
-  }) : this._(
-         repository,
-         clock,
-         savedPhoneStore ?? InMemorySavedPhoneStore(),
-       );
+  }) : this._(repository, clock, savedPhoneStore ?? InMemorySavedPhoneStore());
 
   BookingModule._(
     BookingRepository repository,
