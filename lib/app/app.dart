@@ -4,9 +4,12 @@ import 'package:go_router/go_router.dart';
 import 'package:tbd_shuttle_mobile/app/app_dependencies.dart';
 import 'package:tbd_shuttle_mobile/app/router.dart';
 import 'package:tbd_shuttle_mobile/core/domain/clock.dart';
+import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/theme/app_theme.dart';
 import 'package:tbd_shuttle_mobile/features/booking/booking_dependencies.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/routes_cubit.dart';
+import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trip_search_cubit.dart';
+import 'package:tbd_shuttle_mobile/features/trips/presentation/bloc/trips_bloc.dart';
 import 'package:tbd_shuttle_mobile/features/trips/trips_dependencies.dart';
 
 /// Root widget: exposes feature modules and app-wide blocs to the tree.
@@ -37,8 +40,19 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
         RepositoryProvider<TripsModule>.value(value: deps.trips),
         RepositoryProvider<BookingModule>.value(value: deps.booking),
       ],
-      child: BlocProvider(
-        create: (_) => RoutesCubit(deps.trips.getRoutes)..load(),
+      // App-wide blocs: the trip list is shared by the search screen and
+      // the booking screen pushed on top of it.
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => RoutesCubit(deps.trips.getRoutes)..load(),
+          ),
+          BlocProvider(
+            create: (_) =>
+                TripSearchCubit(today: ServiceDate.ofInstant(deps.clock())),
+          ),
+          BlocProvider(create: (_) => TripsBloc(deps.trips.getTrips)),
+        ],
         child: MaterialApp.router(
           title: 'TDB Shuttle',
           debugShowCheckedModeBanner: false,
