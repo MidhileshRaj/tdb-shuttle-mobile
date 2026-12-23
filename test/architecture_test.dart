@@ -43,7 +43,9 @@ void main() {
 
   test('lib uses package imports only', () {
     final violations = <String>[
-      for (final f in files)
+      // gen-l10n writes relative imports between its own generated files
+      // and has no option to change that.
+      for (final f in files.where((f) => !rel(f).contains('/generated/')))
         for (final uri in directivesOf(f))
           if (!uri.startsWith('dart:') && !uri.startsWith('package:'))
             '${rel(f)} -> $uri',

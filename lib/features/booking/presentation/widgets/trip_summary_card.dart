@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:tbd_shuttle_mobile/core/presentation/formatters.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/features/trips/domain/entities/shuttle_route.dart';
 import 'package:tbd_shuttle_mobile/features/trips/domain/entities/trip.dart';
 
@@ -20,9 +20,10 @@ class TripSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final l10n = context.l10n;
     final routeName = route == null
         ? trip.routeId.value
-        : '${route!.origin} → ${route!.destination}';
+        : l10n.routeName(route!.origin, route!.destination);
 
     return Card(
       color: scheme.secondaryContainer,
@@ -39,7 +40,10 @@ class TripSummaryCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '$dateLabel · ${AppFormat.time(trip.departure)} IST',
+              l10n.bookingWhen(
+                dateLabel,
+                context.format.timeIst(trip.departure),
+              ),
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: scheme.onSecondaryContainer,
                 fontWeight: FontWeight.w700,
@@ -47,7 +51,7 @@ class TripSummaryCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${trip.remainingSeats} of ${trip.capacity} seats left',
+              l10n.summarySeatsLeft(trip.remainingSeats, trip.capacity),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSecondaryContainer,
               ),

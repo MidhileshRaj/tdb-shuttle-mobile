@@ -1,0 +1,336 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "TDB Shuttle",
+
+  "tabFindBus": "Find a bus",
+  "tabMyBookings": "My bookings",
+  "tabSettings": "Settings",
+
+  "loading": "Loading",
+  "somethingWentWrong": "Something went wrong",
+  "tryAgain": "Try again",
+  "retry": "Retry",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "istLabel": "IST",
+  "timeIst": "{time} IST",
+  "@timeIst": {
+    "description": "A departure time followed by the time zone, e.g. 9:00 AM IST.",
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "seats": "{count, plural, =1{1 seat} other{{count} seats}}",
+  "@seats": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "routeName": "{origin} → {destination}",
+  "@routeName": {
+    "placeholders": {
+      "origin": { "type": "String" },
+      "destination": { "type": "String" }
+    }
+  },
+
+  "notFoundTitle": "Page not found",
+  "notFoundMessage": "This link doesn't match anything in the app.",
+  "goHome": "Go to home",
+
+  "failureNetwork": "Couldn't reach the server. Check your connection and try again.",
+  "failureNotFound": "We couldn't find what you were looking for.",
+  "failureValidation": "Some details are not valid. Please check the form.",
+  "failureTripDeparted": "This bus has already departed.",
+  "failureBusFull": "This bus is now full.",
+  "failureSeatsLeft": "{count, plural, =1{Only 1 seat is left on this bus.} other{Only {count} seats are left on this bus.}}",
+  "@failureSeatsLeft": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "failureAlreadyCancelled": "This booking was already cancelled.",
+  "failureAlreadyPlaced": "Your earlier request for {seats} had already gone through (booking ID {bookingId}), so nothing was booked twice.",
+  "@failureAlreadyPlaced": {
+    "description": "seats is already formatted, e.g. '3 seats'.",
+    "placeholders": {
+      "seats": { "type": "String" },
+      "bookingId": { "type": "String" }
+    }
+  },
+  "failureUnexpected": "Something went wrong. Please try again.",
+
+  "findShuttleTitle": "Find a shuttle",
+  "shareTooltip": "Copy link to these buses",
+  "linkCopied": "Link copied. Paste it into WhatsApp.",
+  "sectionRoute": "Route",
+  "sectionDate": "Date",
+  "sectionDepartures": "Departures",
+  "departuresSubtitle": "{route} · {date} · times in IST",
+  "@departuresSubtitle": {
+    "placeholders": {
+      "route": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "noRoutes": "No routes are scheduled right now.",
+  "routeChipSemantics": "Route {origin} to {destination}",
+  "@routeChipSemantics": {
+    "placeholders": {
+      "origin": { "type": "String" },
+      "destination": { "type": "String" }
+    }
+  },
+  "loadingRoutes": "Loading routes",
+  "loadingDepartures": "Loading departures",
+  "noBusesTitle": "No buses on this day",
+  "noBusesMessage": "Try another date or route.",
+  "noticeLinkDatePast": "That link's date has passed. Showing today's buses.",
+  "noticeLinkDateTooFar": "Bookings open 7 days ahead. Showing today's buses.",
+  "noticeLinkRouteInvalid": "That link's route wasn't recognised.",
+  "noticeRouteUnavailable": "That route isn't running. Showing another route.",
+
+  "tripDeparted": "Departed",
+  "tripFull": "Full",
+  "tripOnlyLeft": "Only {count} left",
+  "@tripOnlyLeft": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "tripSeatsLeft": "{count, plural, =1{1 seat left} other{{count} seats left}}",
+  "@tripSeatsLeft": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "tripSeatsFree": "{remaining} of {capacity} seats free",
+  "@tripSeatsFree": {
+    "placeholders": {
+      "remaining": { "type": "int" },
+      "capacity": { "type": "int" }
+    }
+  },
+  "tripTileBookable": "{time} bus, {status}",
+  "@tripTileBookable": {
+    "description": "Screen reader label of a bus in the list.",
+    "placeholders": {
+      "time": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+  "tripTileUnavailable": "{time} bus, {status}, cannot be booked",
+  "@tripTileUnavailable": {
+    "placeholders": {
+      "time": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+
+  "bookSeatsTitle": "Book seats",
+  "bookingWait": "Confirming your booking. Please wait a moment before going back.",
+  "loadingBus": "Loading bus",
+  "busNotFoundTitle": "Bus not found",
+  "busNotFoundMessage": "This departure is no longer listed. Pick another bus.",
+  "bookedMessage": "Booked {seats} on the {time} bus. Booking ID {bookingId}",
+  "@bookedMessage": {
+    "placeholders": {
+      "seats": { "type": "String" },
+      "time": { "type": "String" },
+      "bookingId": { "type": "String" }
+    }
+  },
+  "errorKept": "{message} Your details are kept.",
+  "@errorKept": {
+    "placeholders": { "message": { "type": "String" } }
+  },
+  "errorKeptRetrySafe": "{message} Your details are kept, and trying again won't book you twice.",
+  "@errorKeptRetrySafe": {
+    "placeholders": { "message": { "type": "String" } }
+  },
+  "busDepartedNotice": "This bus has already departed and can no longer be booked.",
+  "busFullNotice": "This bus is full. Please choose another departure.",
+  "pilgrimDetails": "Pilgrim details",
+  "fullName": "Full name",
+  "mobileNumber": "Mobile number",
+  "phoneHelper": "Used to find your bookings later",
+  "bookingInProgress": "Booking…",
+  "bookSeatsButton": "Book {seats}",
+  "@bookSeatsButton": {
+    "placeholders": { "seats": { "type": "String" } }
+  },
+  "nameRequired": "Enter the pilgrim's name",
+  "nameTooShort": "Name must be at least {min} characters",
+  "@nameTooShort": {
+    "placeholders": { "min": { "type": "int" } }
+  },
+  "nameTooLong": "Name must be at most {max} characters",
+  "@nameTooLong": {
+    "placeholders": { "max": { "type": "int" } }
+  },
+  "nameInvalidCharacters": "Use letters, spaces, dots, hyphens or apostrophes only",
+  "nameInvalid": "Enter a valid name",
+  "phoneRequired": "Enter a mobile number",
+  "phoneInvalid": "Enter a valid 10-digit Indian mobile number",
+  "seatsNoneLeft": "No seats are left on this bus",
+  "seatsAtMost": "{max, plural, =1{You can book at most 1 seat} other{You can book at most {max} seats}}",
+  "@seatsAtMost": {
+    "placeholders": { "max": { "type": "int" } }
+  },
+  "seatsAtLeastOne": "Choose at least 1 seat",
+  "seatsLabel": "Number of seats",
+  "seatsHelper": "Up to {max} on this bus",
+  "@seatsHelper": {
+    "placeholders": { "max": { "type": "int" } }
+  },
+  "seatsHelperNone": "No seats left on this bus",
+  "fewerSeats": "Fewer seats",
+  "moreSeats": "More seats",
+  "seatsSelected": "{seats} selected",
+  "@seatsSelected": {
+    "placeholders": { "seats": { "type": "String" } }
+  },
+  "summarySeatsLeft": "{remaining} of {capacity} seats left",
+  "@summarySeatsLeft": {
+    "placeholders": {
+      "remaining": { "type": "int" },
+      "capacity": { "type": "int" }
+    }
+  },
+
+  "myBookingsTitle": "My bookings",
+  "showBookings": "Show",
+  "showBookingsSemantics": "Show bookings",
+  "findBookingsTitle": "Find your bookings",
+  "findBookingsMessage": "Enter the mobile number you booked with. No account needed.",
+  "loadingBookings": "Loading your bookings",
+  "noBookingsTitle": "No bookings for {phone}",
+  "@noBookingsTitle": {
+    "placeholders": { "phone": { "type": "String" } }
+  },
+  "noBookingsMessage": "Bookings made with this number will appear here.",
+  "bookingsFound": "{count, plural, =0{No bookings found} =1{1 booking found} other{{count} bookings found}}",
+  "@bookingsFound": {
+    "description": "Announced to screen readers after a lookup.",
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "upcoming": "Upcoming",
+  "past": "Past",
+  "statusConfirmed": "Confirmed",
+  "statusCancelling": "Cancelling",
+  "statusCancelled": "Cancelled",
+  "statusDeparted": "Departed",
+  "statusSemantics": "Status: {status}",
+  "@statusSemantics": {
+    "placeholders": { "status": { "type": "String" } }
+  },
+  "bookingWhen": "{date} · {time}",
+  "@bookingWhen": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
+  "bookingSeatsPassenger": "{seats} · {name}",
+  "@bookingSeatsPassenger": {
+    "placeholders": {
+      "seats": { "type": "String" },
+      "name": { "type": "String" }
+    }
+  },
+  "bookingIdLabel": "Booking ID {id}",
+  "@bookingIdLabel": {
+    "placeholders": { "id": { "type": "String" } }
+  },
+  "cannotCancelDeparted": "Can't be cancelled: this bus left at {time}.",
+  "@cannotCancelDeparted": {
+    "description": "time includes the time zone, e.g. 8:00 AM IST.",
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "cancelBooking": "Cancel booking",
+  "cancelling": "Cancelling…",
+  "cancelBookingSemantics": "Cancel booking {id}",
+  "@cancelBookingSemantics": {
+    "placeholders": { "id": { "type": "String" } }
+  },
+  "cancelDialogTitle": "Cancel this booking?",
+  "cancelDialogBody": "{seats} from {origin} to {destination}, {when}.\n\nThe seats will be released for other pilgrims. This cannot be undone.",
+  "@cancelDialogBody": {
+    "placeholders": {
+      "seats": { "type": "String" },
+      "origin": { "type": "String" },
+      "destination": { "type": "String" },
+      "when": { "type": "String" }
+    }
+  },
+  "keepBooking": "Keep booking",
+  "cancelSucceeded": "Booking {id} cancelled. {seats} released.",
+  "@cancelSucceeded": {
+    "placeholders": {
+      "id": { "type": "String" },
+      "seats": { "type": "String" }
+    }
+  },
+  "cancelDeparted": "Booking {id} can't be cancelled: the bus has already left.",
+  "@cancelDeparted": {
+    "placeholders": { "id": { "type": "String" } }
+  },
+  "cancelAlready": "Booking {id} was already cancelled.",
+  "@cancelAlready": {
+    "placeholders": { "id": { "type": "String" } }
+  },
+  "cancelUnknown": "Couldn't confirm that booking {id} was cancelled. {message} It shows as booked; trying again is safe.",
+  "@cancelUnknown": {
+    "placeholders": {
+      "id": { "type": "String" },
+      "message": { "type": "String" }
+    }
+  },
+  "cancelFailed": "Couldn't cancel booking {id}. {message} It's still booked.",
+  "@cancelFailed": {
+    "placeholders": {
+      "id": { "type": "String" },
+      "message": { "type": "String" }
+    }
+  },
+
+  "settingsTitle": "Settings",
+  "sectionAppearance": "Appearance",
+  "themeTitle": "Theme",
+  "themeHelp": "Dark saves battery at night; System follows your phone.",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "languageTitle": "Language",
+  "languageHelp": "Dates follow the language too.",
+  "languageSystem": "Phone's language",
+  "languageEnglish": "English",
+  "languageMalayalam": "മലയാളം",
+  "sectionPhone": "Your mobile number",
+  "rememberPhone": "Remember my mobile number",
+  "rememberPhoneHelp": "Fills in the booking form and My bookings. Kept only on this phone; turning this off forgets it.",
+  "savedNumber": "Saved number",
+  "forget": "Forget",
+  "forgetSemantics": "Forget saved number",
+  "phoneForgotten": "{phone} was removed from this phone.",
+  "@phoneForgotten": {
+    "placeholders": { "phone": { "type": "String" } }
+  },
+  "sectionPermissions": "Permissions",
+  "noPermissionsTitle": "No permissions needed",
+  "noPermissionsMessage": "TDB Shuttle doesn't ask to use anything on your phone. Booking needs only your name and mobile number, which you type in.",
+  "permissionLocation": "Location",
+  "permissionCamera": "Camera",
+  "permissionContacts": "Contacts",
+  "permissionNotifications": "Notifications",
+  "notUsed": "Not used",
+  "openPhoneSettings": "Open phone settings for this app",
+  "openPhoneSettingsHelp": "Review permissions, storage and more",
+  "systemSettingsFailed": "Couldn't open your phone's settings. Open them from the phone's Settings app instead.",
+  "sectionAbout": "About",
+  "version": "Version",
+  "versionUnknown": "Unknown",
+  "versionLabel": "{version} (build {build})",
+  "@versionLabel": {
+    "placeholders": {
+      "version": { "type": "String" },
+      "build": { "type": "String" }
+    }
+  },
+  "timesTitle": "Times",
+  "timesMessage": "All departure times are in IST (India Standard Time), whatever time zone your phone is set to.",
+  "noAccountTitle": "No account needed",
+  "noAccountMessage": "Your bookings are found by the mobile number used to book.",
+  "licences": "Open-source licences"
+}

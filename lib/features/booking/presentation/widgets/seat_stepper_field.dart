@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 
 /// Seat count picker bounded to `1..max`. The buttons can't go past the
 /// bounds, and the validator still catches a value that became too large
@@ -18,6 +19,7 @@ class SeatStepperField extends FormField<int> {
          builder: (field) {
            final value = field.value ?? 1;
            final theme = Theme.of(field.context);
+           final l10n = field.context.l10n;
            final enabled = field.widget.enabled;
 
            void set(int next) {
@@ -27,10 +29,10 @@ class SeatStepperField extends FormField<int> {
 
            return InputDecorator(
              decoration: InputDecoration(
-               labelText: 'Number of seats',
+               labelText: l10n.seatsLabel,
                helperText: max > 0
-                   ? 'Up to $max on this bus'
-                   : 'No seats left on this bus',
+                   ? l10n.seatsHelper(max)
+                   : l10n.seatsHelperNone,
                errorText: field.errorText,
                enabled: enabled,
                contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
@@ -39,7 +41,7 @@ class SeatStepperField extends FormField<int> {
                children: [
                  IconButton.filledTonal(
                    key: decrementKey,
-                   tooltip: 'Fewer seats',
+                   tooltip: l10n.fewerSeats,
                    onPressed: enabled && value > 1
                        ? () => set(value - 1)
                        : null,
@@ -55,7 +57,7 @@ class SeatStepperField extends FormField<int> {
                  ),
                  IconButton.filledTonal(
                    key: incrementKey,
-                   tooltip: 'More seats',
+                   tooltip: l10n.moreSeats,
                    onPressed: enabled && value < max
                        ? () => set(value + 1)
                        : null,

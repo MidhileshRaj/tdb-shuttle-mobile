@@ -5,6 +5,7 @@ import 'package:tbd_shuttle_mobile/app/app_dependencies.dart';
 import 'package:tbd_shuttle_mobile/app/router.dart';
 import 'package:tbd_shuttle_mobile/core/domain/clock.dart';
 import 'package:tbd_shuttle_mobile/core/domain/service_date.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/theme/app_theme.dart';
 import 'package:tbd_shuttle_mobile/features/booking/booking_dependencies.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/bloc/my_bookings_bloc.dart';
@@ -93,7 +94,9 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
         child: BlocBuilder<SettingsBloc, SettingsState>(
           buildWhen: (previous, current) => previous.theme != current.theme,
           builder: (context, settings) => MaterialApp.router(
-            title: 'TDB Shuttle',
+            onGenerateTitle: (context) => context.l10n.appTitle,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             debugShowCheckedModeBanner: false,
             theme: _light,
             darkTheme: _dark,
@@ -113,7 +116,10 @@ class _TdbShuttleAppState extends State<TdbShuttleApp> {
                       ..showSnackBar(
                         SnackBar(
                           content: Text(
-                            TripSearchMessages.notice(state.notice!),
+                            TripSearchMessages.notice(
+                              context.l10n,
+                              state.notice!,
+                            ),
                           ),
                         ),
                       );

@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/failure_message.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 
 /// Centred spinner announced to screen readers.
 class LoadingView extends StatelessWidget {
-  const LoadingView({super.key, this.label = 'Loading'});
+  const LoadingView({super.key, this.label});
 
-  final String label;
+  /// What is loading, for screen readers; "Loading" when null.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Semantics(
-        label: label,
+        label: label ?? context.l10n.loading,
         liveRegion: true,
         child: const Padding(
           padding: EdgeInsets.all(32),
@@ -101,11 +103,12 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return MessageView(
       icon: Icons.cloud_off_outlined,
-      title: 'Something went wrong',
-      message: failureMessage(error),
-      actionLabel: 'Try again',
+      title: l10n.somethingWentWrong,
+      message: failureMessage(l10n, error),
+      actionLabel: l10n.tryAgain,
       onAction: onRetry,
       isError: true,
     );

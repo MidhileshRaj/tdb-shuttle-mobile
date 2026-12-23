@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
-import 'package:tbd_shuttle_mobile/core/presentation/formatters.dart';
+import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/features/trips/domain/entities/trip.dart';
 
 /// Seats at or below this count are highlighted as "only N left".
@@ -21,15 +21,14 @@ class TripTile extends StatelessWidget {
 
   static Key keyFor(TripId id) => ValueKey('trip-${id.value}');
 
-  static String statusLabel(Trip trip, DateTime now) =>
+  static String statusLabel(AppLocalizations l10n, Trip trip, DateTime now) =>
       switch (trip.availabilityAt(now)) {
-        TripAvailability.departed => 'Departed',
-        TripAvailability.full => 'Full',
+        TripAvailability.departed => l10n.tripDeparted,
+        TripAvailability.full => l10n.tripFull,
         TripAvailability.available
             when trip.remainingSeats <= lowSeatThreshold =>
-          'Only ${trip.remainingSeats} left',
-        TripAvailability.available =>
-          '${AppFormat.seats(trip.remainingSeats)} left',
+          l10n.tripOnlyLeft(trip.remainingSeats),
+        TripAvailability.available => l10n.tripSeatsLeft(trip.remainingSeats),
       };
 
   @override
@@ -38,8 +37,9 @@ class TripTile extends StatelessWidget {
     final scheme = theme.colorScheme;
     final availability = trip.availabilityAt(now);
     final bookable = availability == TripAvailability.available;
-    final time = AppFormat.time(trip.departure);
-    final status = statusLabel(trip, now);
+    final l10n = context.l10n;
+    final time = context.format.time(trip.departure);
+    final status = statusLabel(l10n, trip, now);
 
     final (badgeBackground, badgeForeground) = switch (availability) {
       TripAvailability.departed => (
@@ -61,9 +61,9 @@ class TripTile extends StatelessWidget {
       button: bookable,
       enabled: bookable,
       excludeSemantics: true,
-      label:
-          '$time bus, $status'
-          '${bookable ? '' : ', cannot be booked'}',
+      label: bookable
+          ? l10n.tripTileBookable(time, status)
+          : l10n.tripTileUnavailable(time, status),
       onTap: bookable ? onTap : null,
       child: Card(
         child: InkWell(
@@ -86,7 +86,7 @@ class TripTile extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'IST',
+                      l10n.istLabel,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -128,7 +128,7 @@ class TripTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${trip.remainingSeats} of ${trip.capacity} seats free',
+                        l10n.tripSeatsFree(trip.remainingSeats, trip.capacity),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),

@@ -93,7 +93,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pump();
     expect(find.text('Book seats'), findsOneWidget, reason: 'still on form');
-    expect(find.text(BookingScreen.waitMessage), findsOneWidget);
+    expect(find.text(en.bookingWait), findsOneWidget);
 
     await tester.pumpAndSettle();
     // The list refreshes quietly after a booking; let that slow call finish.

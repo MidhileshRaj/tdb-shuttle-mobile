@@ -1,0 +1,9 @@
+# Flutter localisation (gen-l10n): English is the template, Malayalam the
+# translation. Run `flutter gen-l10n` (or any build) after editing an ARB.
+arb-dir: lib/core/presentation/l10n
+template-arb-file: app_en.arb
+output-dir: lib/core/presentation/l10n/generated
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+required-resource-attributes: false
