@@ -5,6 +5,7 @@ import 'package:tbd_shuttle_mobile/features/booking/data/mappers/booking_mappers
 import 'package:tbd_shuttle_mobile/features/booking/domain/entities/booking.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/entities/booking_request.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/repositories/booking_repository.dart';
+import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/idempotency_key.dart';
 import 'package:tbd_shuttle_mobile/features/booking/domain/value_objects/phone_number.dart';
 
 final class BookingRepositoryImpl implements BookingRepository {
@@ -13,9 +14,10 @@ final class BookingRepositoryImpl implements BookingRepository {
   final ShuttleApi _api;
 
   @override
-  Future<Booking> createBooking(BookingRequest request) => guardApiCall(
-    () async => (await _api.createBooking(request.toDto())).toDomain(),
-  );
+  Future<Booking> createBooking(BookingRequest request, IdempotencyKey key) =>
+      guardApiCall(
+        () async => (await _api.createBooking(request.toDto(key))).toDomain(),
+      );
 
   @override
   Future<List<Booking>> getBookings(PhoneNumber phone) =>

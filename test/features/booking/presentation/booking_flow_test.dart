@@ -55,6 +55,7 @@ Future<void> _counterSale(
   tester,
   () => api.createBooking(
     BookingRequestDto(
+      idempotencyKey: 'counter-sale-${tripId.value}-$seats',
       tripId: tripId.value,
       passengerName: 'Counter Sale',
       phone: '9000000000',

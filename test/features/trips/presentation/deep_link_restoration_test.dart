@@ -47,6 +47,7 @@ class _SlowRouteApi extends MockShuttleApi {
   _SlowRouteApi(this.delays)
     : super(
         failureRate: 0,
+        responseLossRate: 0,
         minLatency: Duration.zero,
         maxLatency: Duration.zero,
         clock: testClock,

@@ -47,11 +47,17 @@ class TripDto {
 
 class BookingRequestDto {
   const BookingRequestDto({
+    required this.idempotencyKey,
     required this.tripId,
     required this.passengerName,
     required this.phone,
     required this.seats,
   });
+
+  /// Client-generated id of this booking attempt (the `Idempotency-Key`
+  /// header of a real HTTP API). Sending the same key again never books
+  /// twice: the server answers with the booking it already made.
+  final String idempotencyKey;
 
   final String tripId;
   final String passengerName;

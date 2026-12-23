@@ -13,12 +13,17 @@ DateTime _day(int offset) => DateTime.utc(2026, 12, 23 + offset);
 TypeMatcher<ApiException> _apiError(ApiErrorCode code) =>
     isA<ApiException>().having((e) => e.code, 'code', code);
 
-BookingRequestDto _request(String tripId, {int seats = 1}) => BookingRequestDto(
-  tripId: tripId,
-  passengerName: 'Test Pilgrim',
-  phone: '9123456789',
-  seats: seats,
-);
+var _keys = 0;
+
+/// A booking request; each call is a new attempt unless [key] is given.
+BookingRequestDto _request(String tripId, {int seats = 1, String? key}) =>
+    BookingRequestDto(
+      idempotencyKey: key ?? 'attempt-${_keys++}',
+      tripId: tripId,
+      passengerName: 'Test Pilgrim',
+      phone: '9123456789',
+      seats: seats,
+    );
 
 void main() {
   late MockShuttleApi api;
@@ -140,17 +145,21 @@ void main() {
       for (final bad in [
         _request(trip.id, seats: 0),
         BookingRequestDto(
+          idempotencyKey: 'attempt-blank-name',
           tripId: trip.id,
           passengerName: ' ',
           phone: '9123456789',
           seats: 1,
         ),
         BookingRequestDto(
+          idempotencyKey: 'attempt-bad-phone',
           tripId: trip.id,
           passengerName: 'A B',
           phone: '12345',
           seats: 1,
         ),
+        _request(trip.id, key: 'short'),
+        _request(trip.id, key: 'has spaces in it'),
       ]) {
         await expectLater(
           api.createBooking(bad),
@@ -161,6 +170,83 @@ void main() {
         api.createBooking(_request('nope')),
         throwsA(_apiError(ApiErrorCode.notFound)),
       );
+    });
+  });
+
+  group('idempotency', () {
+    Future<TripDto> tenLeft() async => (await api.getTrips(
+      'NLK-PMB',
+      _day(1),
+    )).firstWhere((t) => t.remainingSeats == 10);
+
+    Future<int> seatsLeft(String tripId) async => (await api.getTrips(
+      'NLK-PMB',
+      _day(1),
+    )).firstWhere((t) => t.id == tripId).remainingSeats;
+
+    test('the same key and details return the first booking, once', () async {
+      final trip = await tenLeft();
+      final first = await api.createBooking(
+        _request(trip.id, seats: 3, key: 'attempt-same'),
+      );
+      final again = await api.createBooking(
+        _request(trip.id, seats: 3, key: 'attempt-same'),
+      );
+
+      expect(again.id, first.id);
+      expect(await seatsLeft(trip.id), 7);
+      expect(await api.getBookings('9123456789'), hasLength(1));
+    });
+
+    test('a replay returns the booking even after its seats sold out', () async {
+      final trip = await tenLeft();
+      final first = await api.createBooking(
+        _request(trip.id, seats: 3, key: 'attempt-sold-out'),
+      );
+      await api.createBooking(_request(trip.id, seats: 7)); // now full
+
+      final again = await api.createBooking(
+        _request(trip.id, seats: 3, key: 'attempt-sold-out'),
+      );
+      expect(again.id, first.id);
+    });
+
+    test('the same key with different details is a conflict that names the '
+        'booking already made', () async {
+      final trip = await tenLeft();
+      final first = await api.createBooking(
+        _request(trip.id, seats: 3, key: 'attempt-edit'),
+      );
+
+      await expectLater(
+        api.createBooking(_request(trip.id, seats: 2, key: 'attempt-edit')),
+        throwsA(
+          _apiError(ApiErrorCode.idempotencyConflict)
+              .having((e) => e.details['bookingId'], 'bookingId', first.id)
+              .having((e) => e.details['seats'], 'seats', 3),
+        ),
+      );
+      expect(await seatsLeft(trip.id), 7);
+    });
+
+    test('a rejected request does not use up its key', () async {
+      final trip = await tenLeft();
+      await expectLater(
+        api.createBooking(_request(trip.id, seats: 11, key: 'attempt-fix')),
+        throwsA(_apiError(ApiErrorCode.badRequest)),
+      );
+
+      final booking = await api.createBooking(
+        _request(trip.id, seats: 2, key: 'attempt-fix'),
+      );
+      expect(booking.seats, 2);
+    });
+
+    test('different keys are different bookings', () async {
+      final trip = await tenLeft();
+      await api.createBooking(_request(trip.id, seats: 1));
+      await api.createBooking(_request(trip.id, seats: 1));
+      expect(await seatsLeft(trip.id), 8);
     });
   });
 
@@ -224,17 +310,53 @@ void main() {
       expect(after.remainingSeats, 10);
     });
 
-    test('defaults to a 20% failure rate', () {
-      expect(MockShuttleApi().failureRate, 0.2);
+    test('a lost response still applied the booking; a retry with the same '
+        'key returns it', () async {
+      final trip = (await api.getTrips(
+        'NLK-PMB',
+        _day(1),
+      )).firstWhere((t) => t.remainingSeats == 10);
+
+      api.responseLossRate = 1;
+      await expectLater(
+        api.createBooking(_request(trip.id, seats: 3, key: 'attempt-lost')),
+        throwsA(_apiError(ApiErrorCode.network)),
+      );
+      api.responseLossRate = 0;
+
+      final mine = await api.getBookings('9123456789');
+      expect(mine, hasLength(1), reason: 'the server did book it');
+
+      final retry = await api.createBooking(
+        _request(trip.id, seats: 3, key: 'attempt-lost'),
+      );
+      expect(retry.id, mine.single.id);
+      final after = (await api.getTrips(
+        'NLK-PMB',
+        _day(1),
+      )).firstWhere((t) => t.id == trip.id);
+      expect(after.remainingSeats, 7);
     });
 
-    test('rejects failure rates outside 0..1', () {
+    test('defaults: 20% of requests and 10% of responses are lost', () {
+      final api = MockShuttleApi();
+      expect(api.failureRate, 0.2);
+      expect(api.responseLossRate, 0.1);
+    });
+
+    test('rejects rates outside 0..1', () {
       expect(() => api.failureRate = 1.5, throwsArgumentError);
       expect(() => api.failureRate = -0.1, throwsArgumentError);
+      expect(() => api.responseLossRate = 2, throwsArgumentError);
+      expect(() => api.responseLossRate = double.nan, throwsArgumentError);
     });
 
     test('default latency is between 200 and 1500 ms', () async {
-      final slow = MockShuttleApi(failureRate: 0, clock: _clock);
+      final slow = MockShuttleApi(
+        failureRate: 0,
+        responseLossRate: 0,
+        clock: _clock,
+      );
       final watch = Stopwatch()..start();
       await slow.getRoutes();
       watch.stop();
