@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="tbd_shuttle_mobile"
+        android:label="TDB Shuttle"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
