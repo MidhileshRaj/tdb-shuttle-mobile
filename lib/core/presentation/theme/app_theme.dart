@@ -41,6 +41,10 @@ abstract final class AppTheme {
         filled: true,
         fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        // Helper and error texts wrap instead of being cut off with "…"
+        // (long in Malayalam, and at large font sizes).
+        helperMaxLines: 4,
+        errorMaxLines: 4,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

@@ -18,7 +18,7 @@ class AppLocalizationsMl extends AppLocalizations {
   String get tabMyBookings => 'എന്റെ ബുക്കിംഗുകൾ';
 
   @override
-  String get tabSettings => 'ക്രമീകരണങ്ങൾ';
+  String get tabSettings => 'ക്രമീകരണം';
 
   @override
   String get loading => 'ലോഡ് ചെയ്യുന്നു';

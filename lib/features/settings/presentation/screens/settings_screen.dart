@@ -159,45 +159,87 @@ class _ThemeSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = context.select((SettingsBloc b) => b.state.theme);
     final l10n = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.themeTitle, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(l10n.themeHelp, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<ThemePreference>(
-              key: SettingsScreen.themeSelectorKey,
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(
-                  value: ThemePreference.system,
-                  icon: const Icon(Icons.brightness_auto_outlined),
-                  label: Text(l10n.themeSystem),
-                ),
-                ButtonSegment(
-                  value: ThemePreference.light,
-                  icon: const Icon(Icons.light_mode_outlined),
-                  label: Text(l10n.themeLight),
-                ),
-                ButtonSegment(
-                  value: ThemePreference.dark,
-                  icon: const Icon(Icons.dark_mode_outlined),
-                  label: Text(l10n.themeDark),
-                ),
-              ],
-              selected: {theme},
-              onSelectionChanged: (selection) => context
-                  .read<SettingsBloc>()
-                  .add(ThemePreferenceChanged(selection.single)),
-            ),
-          ),
-        ],
+    final options = [
+      (
+        ThemePreference.system,
+        Icons.brightness_auto_outlined,
+        l10n.themeSystem,
       ),
+      (ThemePreference.light, Icons.light_mode_outlined, l10n.themeLight),
+      (ThemePreference.dark, Icons.dark_mode_outlined, l10n.themeDark),
+    ];
+    void choose(ThemePreference value) =>
+        context.read<SettingsBloc>().add(ThemePreferenceChanged(value));
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final header = Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.themeTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l10n.themeHelp,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        );
+
+        // Three segments in one row clip their labels at large text sizes,
+        // so the choices are listed one per line instead.
+        if (!fitsSideBySide(context, constraints.maxWidth, baseWidth: 320)) {
+          return RadioGroup<ThemePreference>(
+            key: SettingsScreen.themeSelectorKey,
+            groupValue: theme,
+            onChanged: (value) {
+              if (value != null) choose(value);
+            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                const SizedBox(height: 4),
+                for (final (value, icon, label) in options)
+                  RadioListTile<ThemePreference>(
+                    value: value,
+                    title: Text(label),
+                    secondary: Icon(icon),
+                  ),
+              ],
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: SegmentedButton<ThemePreference>(
+                key: SettingsScreen.themeSelectorKey,
+                showSelectedIcon: false,
+                segments: [
+                  for (final (value, icon, label) in options)
+                    ButtonSegment(
+                      value: value,
+                      icon: Icon(icon),
+                      label: Text(label),
+                    ),
+                ],
+                selected: {theme},
+                onSelectionChanged: (selection) => choose(selection.single),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

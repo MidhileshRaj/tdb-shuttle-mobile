@@ -2,6 +2,10 @@
 // same in iOS's larger accessibility sizes) on a small phone screen, in
 // English and Malayalam: every screen lays out with nothing overflowing.
 // An overflow is reported as a rendering error, which fails the test.
+//
+// Tests draw every glyph as a 1 em box, wider than real fonts, so this errs
+// on the safe side. Text cut short with an ellipsis can't be judged with
+// that font; it was checked on an emulator at 200% in both languages.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -16,6 +20,8 @@ import 'package:tbd_shuttle_mobile/core/domain/ids.dart';
 import 'package:tbd_shuttle_mobile/core/presentation/l10n/l10n.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/screens/booking_screen.dart';
 import 'package:tbd_shuttle_mobile/features/booking/presentation/screens/my_bookings_screen.dart';
+import 'package:tbd_shuttle_mobile/features/settings/domain/entities/theme_preference.dart';
+import 'package:tbd_shuttle_mobile/features/settings/presentation/screens/settings_screen.dart';
 import 'package:tbd_shuttle_mobile/features/trips/presentation/screens/trip_search_screen.dart';
 
 import '../helpers/test_app.dart';
@@ -172,6 +178,17 @@ void main() {
       testWidgets('Settings', (tester) async {
         await _pumpLargeText(tester);
         await openTab(tester, AppTabs.settings.key);
+        // Segments would clip their labels at this size: the theme choices
+        // are listed instead, and still work.
+        expect(find.byType(SegmentedButton<ThemePreference>), findsNothing);
+        await _scrollToAndTap(
+          tester,
+          find.byType(RadioListTile<ThemePreference>).last,
+        );
+        expect(
+          Theme.of(tester.element(find.byType(SettingsScreen))).brightness,
+          Brightness.dark,
+        );
         await _scrollThrough(tester);
       });
     });
