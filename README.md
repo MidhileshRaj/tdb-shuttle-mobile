@@ -38,6 +38,38 @@ The mock network fails about 1 call in 5 on purpose: use **Try again** or
 pull to refresh. On every route and day, the third-from-last bus has exactly
 10 seats left and the second-from-last is full.
 
+## Deep links
+
+The app opens links such as `tdbshuttle://trips?route=NLK-PMB&date=2026-12-27`
+on the chosen route and date. `route` is a route code (`NLK-PMB`, `PMB-NLK`,
+`ERM-PMB`, `CGN-PMB`); `date` is `yyyy-MM-dd` within the next 7 days. A past
+or too-distant date opens today, an unknown route keeps the current one, and
+the app says why. The share icon in the app bar copies the link for the
+current selection.
+
+Use a date within the next 7 days in the commands below.
+
+**Android** (emulator or device, app installed; works whether the app is
+closed or running):
+
+```bash
+adb shell am start -W -a android.intent.action.VIEW \
+  -d "tdbshuttle://trips?route=NLK-PMB\&date=2026-12-27" com.example.tbd_shuttle_mobile
+```
+
+The `\&` stops the device shell from treating `&` as "run in background". In
+Windows PowerShell, use `-d 'tdbshuttle://trips?route=NLK-PMB\&date=2026-12-27'`.
+
+**iOS simulator:**
+
+```bash
+xcrun simctl openurl booted "tdbshuttle://trips?route=NLK-PMB&date=2026-12-27"
+```
+
+The selected route and date are saved on the device, so they come back after
+the app is closed or killed. System back steps through earlier selections
+before leaving the app.
+
 ## Pull requests
 
 | Problem | Branch | PR |
@@ -92,7 +124,7 @@ the mock with a real HTTP client means passing a different `ShuttleApi` to
 
 | Concern | Choice | Why |
 | --- | --- | --- |
-| State | Bloc (`flutter_bloc`) | Explicit events and states, easy to trace and test with `bloc_test`; event transformers (e.g. restartable, droppable) handle racing requests and double taps. Cubits for simple load-only state. |
+| State | Bloc (`flutter_bloc`) | Every flow is driven by sealed events and immutable states (`RoutesBloc`, `TripSearchBloc`, `TripsBloc`, `BookingSubmitBloc`), easy to trace and test with `bloc_test`. `bloc_concurrency` transformers make concurrency explicit: `restartable()` cancels a superseded load. |
 | DI | Constructor injection + `RepositoryProvider` | `AppDependencies` builds the graph once; feature modules expose use cases; tests pass a different `ShuttleApi`. |
 | Navigation | go_router | Declarative, URL-based: deep links (P2) map directly to routes. |
 | Errors | Sealed `Failure` hierarchy | Data layer converts every backend/transport error; UI switches exhaustively. |
